@@ -28,17 +28,17 @@ from ml_ecosystem_snapshots.introspection.runtime_boundary import (
 
 
 def test_collect_api_categories() -> None:
-    """Test collect_api returns all expected IR v0.0.9 symbols in strict 1-to-1 parity."""
+    """Test collect_api returns all expected IR v0.0.11 symbols in strict 1-to-1 parity."""
     ir_members = get_member_dict(ir)
     raw_all = ir_members.get("__all__")
     assert isinstance(raw_all, list)
     expected_public = {str(sym) for sym in raw_all if not str(sym).startswith("_")}
     assert set(IR_EXPORTED_SYMBOLS) == expected_public
-    assert len(IR_EXPORTED_SYMBOLS) == 214
+    assert len(IR_EXPORTED_SYMBOLS) == 229
 
     for tier in (SemanticTier.ARRAY_API, SemanticTier.NEURAL, SemanticTier.UTIL):
         refs: list[GhostRef] = collect_api(tier)
-        assert len(refs) == 214
+        assert len(refs) == 229
         names = {ref.name for ref in refs}
         assert names == expected_public
 
@@ -240,10 +240,10 @@ def test_ir_v009_aliases_and_structural_protocols() -> None:
         assert ref.docstring is not None and len(ref.docstring) > 0
 
     snap = raise_on_err(extract_snapshot("ir")).to_wire_dict()
-    assert snap.get("version") == "0.0.9"
+    assert snap.get("version") == "0.0.11"
     env = raise_on_err(validate_snapshot_envelope(snap))
     assert isinstance(env, SnapshotEnvelope)
-    assert env.version == "0.0.9"
+    assert env.version == "0.0.11"
     neural_names = {entry["name"] if isinstance(entry, dict) else entry.name for entry in env.categories["neural"]}
     for sym in ("IRGraph", "IRNode", "ProvenGraph", "Result", "Validation", "NonEmpty", *protocol_names):
         assert sym in neural_names
@@ -253,7 +253,7 @@ def test_ir_live_signature_reflection_parity() -> None:
     """Verify every callable GhostRef in frameworks/ir.py matches live ml_switcheroo_ir signatures."""
     refs = collect_api(SemanticTier.NEURAL)
     ir_members = get_member_dict(ir)
-    non_sig = {"DType", "DiagnosticSeverity", "IdentifierKind", "Ordering", "CyclicGraphError"}
+    non_sig = {"CanonicalOpFamily", "DType", "DiagnosticSeverity", "IdentifierKind", "Ordering", "CyclicGraphError"}
     for ref in refs:
         assert ref.name in ir_members, f"Missing symbol {ref.name} in ml_switcheroo_ir"
         obj = ir_members[ref.name]
@@ -279,7 +279,7 @@ def test_ir_live_signature_reflection_parity() -> None:
 def test_extract_snapshot_ir_envelope() -> None:
     """Test end-to-end extraction and validation of the IR snapshot envelope."""
     snap = raise_on_err(extract_snapshot("ir")).to_wire_dict()
-    assert snap.get("version") == "0.0.9"
+    assert snap.get("version") == "0.0.11"
     assert "categories" in snap
     categories = snap["categories"]
     assert isinstance(categories, dict)
@@ -294,7 +294,7 @@ def test_extract_snapshot_ir_envelope() -> None:
 def test_get_pkg_version_ir() -> None:
     """Test get_pkg_version resolving 'ir' and 'ml_switcheroo_ir' versions."""
     ver_ir = get_pkg_version("ir")
-    assert ver_ir == "0.0.9"
+    assert ver_ir == "0.0.11"
 
     ver_sw = get_pkg_version("ml_switcheroo_ir")
     assert ver_sw == ver_ir
@@ -328,4 +328,4 @@ def test_ir_version_resolution_fallback(monkeypatch: pytest.MonkeyPatch) -> None
         raise RuntimeError("metadata missing")
 
     monkeypatch.setattr(importlib.metadata, "version", raise_meta_err)
-    assert get_pkg_version("ir") == "0.0.9"
+    assert get_pkg_version("ir") == "0.0.11"

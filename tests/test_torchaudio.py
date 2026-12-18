@@ -29,7 +29,7 @@ def _ensure_scoped_torchaudio(monkeypatch: pytest.MonkeyPatch) -> None:
     """
     if "torchaudio" not in sys.modules:
         fake_ta = types.ModuleType("torchaudio")
-        monkeypatch.setattr(fake_ta, "__version__", "2.8.0", raising=False)
+        monkeypatch.setattr(fake_ta, "__version__", "2.11.1", raising=False)
         monkeypatch.setitem(sys.modules, "torchaudio", fake_ta)
 
 

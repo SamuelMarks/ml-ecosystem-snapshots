@@ -286,23 +286,25 @@ def test_get_pkg_version_metadata_and_cupy_tensorflow(
     assert get_pkg_version("my_custom_pkg") == "unknown"
 
     for dsl_name in ("html_dsl", "latex_dsl", "tikz"):
-        assert get_pkg_version(dsl_name) == "0.0.2"
-    assert get_pkg_version("wgsl") == "draft-2024"
-    assert get_pkg_version("metal") == "3.2"
-    assert get_pkg_version("wasm_simd") == "2.0"
-    assert get_pkg_version("wasm") == "2.0"
+        assert get_pkg_version(dsl_name) == "0.0.6"
+    assert get_pkg_version("wgsl") == "draft-2026"
+    assert get_pkg_version("metal") == "4.1"
+    assert get_pkg_version("wasm_simd") == "3.0"
+    assert get_pkg_version("wasm") == "3.0"
     assert get_pkg_version("webgl") == "2.0"
-    assert get_pkg_version("cpp_runtime") == "17"
-    assert get_pkg_version("cpp") == "17"
-    assert get_pkg_version("array_api") == "2024.12"
-    assert get_pkg_version("nccl") == "2.21"
-    assert get_pkg_version("rccl") == "2.21"
+    assert get_pkg_version("cpp_runtime") == "23"
+    assert get_pkg_version("cpp") == "23"
+    assert get_pkg_version("array_api") == "2025.12"
+    assert get_pkg_version("nccl") == "2.32.7"
+    assert get_pkg_version("rccl") == "2.32.7"
 
     # CuPy & TensorFlow live vs metadata fallback chains
     fake_package_builder.build_module("cupy", version="1.0.0")
     assert get_pkg_version("cupy") == "1.0.0"
 
     fake_package_builder.block_imports("cupy")
+    fake_package_builder.set_metadata_versions({"cupy-cuda13x": "14.3.0"})
+    assert get_pkg_version("cupy") == "14.3.0"
     fake_package_builder.set_metadata_versions({"cupy-cuda12x": "2.0.0"})
     assert get_pkg_version("cupy") == "2.0.0"
 
@@ -362,6 +364,9 @@ def test_get_pkg_version_keras_griffe_and_ir_fallbacks(
     # `ir` / `ml_switcheroo_ir` live vs metadata branches
     fake_package_builder.build_module("ml_switcheroo_ir", version="0.0.9")
     assert get_pkg_version("ir") == "0.0.9"
+    fake_package_builder.build_module("ml_switcheroo_ir", version=None)
+    fake_package_builder.set_metadata_versions({"ml-switcheroo-ir": "0.0.11"})
+    assert get_pkg_version("ir") == "0.0.11"
     fake_package_builder.block_imports("ml_switcheroo_ir")
     fake_package_builder.set_metadata_versions({"ml-switcheroo-ir": "0.0.8"})
     assert get_pkg_version("ml_switcheroo_ir") == "0.0.8"
@@ -432,23 +437,23 @@ def test_get_pkg_version_live_modules_and_exhaustive_json_files(
     assert get_pkg_version("sparse") == "9.9.9"
     assert get_pkg_version("onnx") == "9.9.9"
     assert get_pkg_version("onnx_spec") == "9.9.9"
-    assert get_pkg_version("dpnp") == "0.15.0"
-    assert get_pkg_version("awkward") == "2.6.8"
-    assert get_pkg_version("pyarrow_compute") == "17.0.0"
+    assert get_pkg_version("dpnp") == "0.21.0"
+    assert get_pkg_version("awkward") == "2.15.1"
+    assert get_pkg_version("pyarrow_compute") == "26.0.1"
     assert get_pkg_version("bohrium") == "0.13.0"
-    assert get_pkg_version("flash_attention") == "2.6.3"
-    assert get_pkg_version("flash_attn") == "2.6.3"
+    assert get_pkg_version("flash_attention") == "2.8.3"
+    assert get_pkg_version("flash_attn") == "2.8.3"
 
     # Real exhaustive JSON files in tmp_path/frameworks via api.__file__ anchor
     fw_dir = tmp_path / "frameworks"
     fw_dir.mkdir()
     monkeypatch.setattr("ml_ecosystem_snapshots.api.__file__", str(tmp_path / "api.py"))
 
-    assert get_pkg_version("mlir") == "19.1.0"
-    assert get_pkg_version("nvidia_sass") == "12.6.0"
-    assert get_pkg_version("amd_rdna") == "19.1.0"
-    assert get_pkg_version("nvidia_ptx") == "8.5"
-    assert get_pkg_version("stablehlo") == "1.9.0"
+    assert get_pkg_version("mlir") == "23.1.8"
+    assert get_pkg_version("nvidia_sass") == "13.5.1"
+    assert get_pkg_version("amd_rdna") == "23.1.8"
+    assert get_pkg_version("nvidia_ptx") == "9.5"
+    assert get_pkg_version("stablehlo") == "1.20.0"
 
     (fw_dir / "mlir_exhaustive.json").write_text('{"version": "llvm-20"}', encoding="utf-8")
     (fw_dir / "nvidia_sass_exhaustive.json").write_text('{"version": "13.0.0"}', encoding="utf-8")
@@ -457,8 +462,8 @@ def test_get_pkg_version_live_modules_and_exhaustive_json_files(
 
     (fw_dir / "mlir_exhaustive.json").write_text("{corrupt_json", encoding="utf-8")
     (fw_dir / "nvidia_sass_exhaustive.json").write_text('{"version": null}', encoding="utf-8")
-    assert get_pkg_version("mlir") == "19.1.0"
-    assert get_pkg_version("nvidia_sass") == "12.6.0"
+    assert get_pkg_version("mlir") == "23.1.8"
+    assert get_pkg_version("nvidia_sass") == "13.5.1"
 
 
 def test_validate_snapshot_envelope_and_provenance_metadata() -> None:
@@ -497,7 +502,7 @@ def test_validate_snapshot_envelope_and_provenance_metadata() -> None:
         assert expected_arch in raise_on_err(ensure_json_list(hw_snap["supported_microarchitectures"]))
 
     shlo_snap = raise_on_err(extract_snapshot("stablehlo")).to_wire_dict()
-    assert shlo_snap["version"] == "1.9.0"
+    assert shlo_snap["version"] == "1.20.0"
     assert len(raise_on_err(ensure_json_dict(shlo_snap["categories"]))) > 0
 
     mlir_snap = raise_on_err(extract_snapshot("mlir")).to_wire_dict()
@@ -619,7 +624,7 @@ def test_extract_snapshot_isolated_and_package_init(monkeypatch: pytest.MonkeyPa
 
     # Package __version__ and __init__ ImportError fallback
     pkg_ver = str(get_member_dict(ml_ecosystem_snapshots).get("__version__", ""))
-    assert pkg_ver == "0.0.9"
+    assert len(pkg_ver.split(".")) == 3 and all(part.isdigit() for part in pkg_ver.split("."))
     assert pkg_ver == ProjectMetadata(".", PluginManager()).version
 
     with monkeypatch.context() as mp:

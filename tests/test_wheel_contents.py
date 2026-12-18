@@ -12,6 +12,8 @@ import zipfile
 
 from hatchling.build import build_wheel
 
+from ml_ecosystem_snapshots import __version__
+
 
 def _populate_missing_exhaustive_json(req: str, target_file: str) -> None:
     """Write canonical fallback JSON payload to target_file if missing on disk.
@@ -121,13 +123,13 @@ def test_wheel_packaging_and_data_assets(tmp_path: os.PathLike[str]) -> None:
     os.chdir(proj_dir)
     try:
         whl_filename = build_wheel(str(tmp_path))
-        assert "0.0.9" in whl_filename
+        assert __version__ in whl_filename
         whl_path = os.path.join(str(tmp_path), whl_filename)
         assert os.path.isfile(whl_path)
 
         with zipfile.ZipFile(whl_path, "r") as zf:
             namelist = zf.namelist()
-            assert "ml_ecosystem_snapshots-0.0.9.dist-info/METADATA" in namelist
+            assert f"ml_ecosystem_snapshots-{__version__}.dist-info/METADATA" in namelist
 
             # 1. Zero database leakage assertion
             db_artifacts = [
@@ -195,6 +197,12 @@ def test_wheel_bundles_dynamic_snapshots(tmp_path: os.PathLike[str]) -> None:
             "test_*_mock*.py",
         ),
     )
+    init_py = os.path.join(proj_dir, "src", "ml_ecosystem_snapshots", "__init__.py")
+    with open(init_py, encoding="utf-8") as f:
+        init_src = f.read()
+    with open(init_py, "w", encoding="utf-8") as f:
+        f.write(init_src.replace(f'__version__ = "{__version__}"', '__version__ = "9.9.9"', 1))
+
     snap_dir = os.path.join(proj_dir, "src", "ml_ecosystem_snapshots", "snapshots")
     test_json = os.path.join(snap_dir, "testframework_v1.0.0.json")
     test_db = os.path.join(snap_dir, "testleak.db")
@@ -208,10 +216,12 @@ def test_wheel_bundles_dynamic_snapshots(tmp_path: os.PathLike[str]) -> None:
     os.chdir(proj_dir)
     try:
         whl_filename = build_wheel(str(tmp_path))
+        assert "9.9.9" in whl_filename
         whl_path = os.path.join(str(tmp_path), whl_filename)
 
         with zipfile.ZipFile(whl_path, "r") as zf:
             names = zf.namelist()
+            assert "ml_ecosystem_snapshots-9.9.9.dist-info/METADATA" in names
             # Assert test json is included
             assert any(n.endswith("testframework_v1.0.0.json") for n in names), (
                 "Dynamic snapshot JSON was not included in wheel"

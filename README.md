@@ -20,7 +20,7 @@ Machine Learning frameworks frequently utilize heavy GPU-bound libraries, comple
 1. Extract robust metadata (signatures, docstrings, type hints, overloads, return types, instruction scheduling) from installed ML frameworks and compiler ODS definitions into standard JSON snapshots.
 2. Ship those lightweight JSON snapshots to zero-dependency downstream tools.
 3. Ground Large Language Models (LLMs), transpilers, and IDEs against hallucinations via an in-memory Grounding SDK and a live Model Context Protocol (MCP) server.
-4. Export schemas to Type Stubs (`.pyi`), Pydantic V2 models, JSON Schemas, OpenAPI, Protobuf v3, and optimized LLM prompt contexts.
+4. Export schemas to Type Stubs (`.pyi`), Pydantic V2 models, JSON Schemas, OpenAPI, Protobuf v3, C++ headers, TypeScript interfaces, and optimized LLM prompt contexts.
 
 ---
 
@@ -44,11 +44,11 @@ Machine Learning frameworks frequently utilize heavy GPU-bound libraries, comple
 | Framework / Target | Link / Origin | Description |
 |:---|:---|:---|
 | **AMD RDNA** | *Built-in* | AMD RDNA1-4 / CDNA GFX assembly instruction set and VOPD dual-issue profiles |
-| **Array API** | [data-apis.org](https://data-apis.org/array-api/latest/) | Python Array API Standard (v2024.12) functions, creation, and linear algebra ops |
+| **Array API** | [data-apis.org](https://data-apis.org/array-api/latest/) | Python Array API Standard (v2025.12) functions, creation, and linear algebra ops |
 | **ATen** | [pytorch.org/cppdocs](https://pytorch.org/cppdocs/) | PyTorch ATen C++ core operator schemas and dispatch signatures |
 | **Awkward Array** | [awkward-array.org](https://awkward-array.org/) | Nested, variable-sized data manipulation and ragged array operations |
 | **Bohrium** | [bh107.org](https://bh107.org/) | Automatic parallelization array runtime for Python/NumPy |
-| **C++ Runtime** | *Built-in* | Standard C++17 / PyBind11 math, memory, and native tensor runtime intrinsics |
+| **C++ Runtime** | *Built-in* | Standard C++23 / PyBind11 math, memory, and native tensor runtime intrinsics |
 | **Chex** | [chex.readthedocs.io](https://chex.readthedocs.io/) | JAX testing, assertion, dataclass, and PyTree validation utilities |
 | **CuPy** | [cupy.dev](https://cupy.dev/) | NumPy/SciPy-compatible array library for GPU-accelerated computing |
 | **Dask** | [dask.org](https://dask.org/) | Library for parallel and distributed array computing in Python |
@@ -62,9 +62,9 @@ Machine Learning frameworks frequently utilize heavy GPU-bound libraries, comple
 | **JAX** | [jax.readthedocs.io](https://jax.readthedocs.io/) | Composable transformations of Python+NumPy programs |
 | **Keras** | [keras.io](https://keras.io/) | Multi-backend deep learning API |
 | **LaTeX DSL** | *Built-in* | Standard LaTeX mathematical environments and formatting macros |
-| **MaxText** | [github.com/google/maxtext](https://github.com/google/maxtext) | Performant and highly scalable JAX LLM implementation |
-| **Metal (MSL)** | *Built-in* | Apple Metal Shading Language math, atomic, SIMD-group, and matrix intrinsics |
-| **ML-Switcheroo IR** | *Built-in* | Universal `LogicalGraph`/`IRGraph`, `LogicalNode`/`IRNode`, `FrozenLogicalGraph`, `TensorSpec`, `@runtime_checkable` protocols, algebraic `typeclasses` (`Result`, `Validation`, `NonEmpty`, `Monoid`, `Codec`, `Pretty`, `Endo`), `IrDomainError`, `ProvenGraph` cumulative phantom proofs, and compiler IR APIs (v0.0.9, 214 symbols) |
+| **MaxText** | [github.com/AI-Hypercomputer/maxtext](https://github.com/AI-Hypercomputer/maxtext) | Performant and highly scalable JAX LLM implementation |
+| **Metal (MSL)** | *Built-in* | Apple Metal Shading Language (MSL 4.1) math, atomic, SIMD-group, and matrix intrinsics |
+| **ML-Switcheroo IR** | *Built-in* | Universal `LogicalGraph`/`IRGraph`, `LogicalNode`/`IRNode`, `FrozenLogicalGraph`, `TensorSpec`, `CanonicalOpFamily`, `DTYPE_TRANSFER_REGISTRY`, `@runtime_checkable` protocols, algebraic `typeclasses` (`Result`, `Validation`, `NonEmpty`, `Monoid`, `Codec`, `Pretty`, `Endo`), `IrDomainError`, `ProvenGraph` cumulative phantom proofs, and compiler IR APIs (v0.0.11, 229 symbols) |
 | **MLIR** | [mlir.llvm.org](https://mlir.llvm.org/) | Core MLIR dialects (`arith`, `math`, `tensor`, `linalg`, `scf`, `gpu`, etc.) via TableGen |
 | **MLX** | [ml-explore.github.io/mlx](https://ml-explore.github.io/mlx/) | Array framework optimized for Apple Silicon |
 | **NCCL** | [developer.nvidia.com/nccl](https://developer.nvidia.com/nccl) | NVIDIA Collective Communications Library primitives (`all_reduce`, `all_gather`, etc.) |
@@ -89,7 +89,7 @@ Machine Learning frameworks frequently utilize heavy GPU-bound libraries, comple
 | **TorchAudio** | [pytorch.org/audio](https://pytorch.org/audio/) | Audio and signal processing transforms and functionals for PyTorch |
 | **TorchVision** | [pytorch.org/vision](https://pytorch.org/vision/) | Computer vision operators, bounding box utilities, and image transforms for PyTorch |
 | **Triton** | [triton-lang.org](https://triton-lang.org/) | Python-like programming language for high-throughput GPU kernels |
-| **WASM SIMD** | *Built-in* | WebAssembly 128-bit SIMD (`v128`) and relaxed SIMD instruction intrinsics |
+| **WASM SIMD** | *Built-in* | WebAssembly 3.0 / 128-bit SIMD (`v128`) and relaxed SIMD instruction intrinsics |
 | **WebGL2 / GLSL** | *Built-in* | WebGL2 context APIs and GLSL ES 3.00 shader built-in functions |
 | **WGSL (WebGPU)** | *Built-in* | WebGPU Shading Language built-in functions, subgroup ops, and atomic primitives |
 
@@ -144,7 +144,7 @@ ml_ecosystem_snapshots capture torch jax keras --out-dir ./snapshots
 Test a local module's API compliance against a canonical reference snapshot:
 
 ```bash
-ml_ecosystem_snapshots check ./snapshots/torch_v2.4.0.json ./my_project/src/my_torch_shim \
+ml_ecosystem_snapshots check ./snapshots/torch_v2.16.0.json ./my_project/src/my_torch_shim \
     --reference-prefix torch --target-prefix my_project.my_torch_shim
 ```
 
@@ -153,7 +153,7 @@ ml_ecosystem_snapshots check ./snapshots/torch_v2.4.0.json ./my_project/src/my_t
 Compare two snapshots to detect additions, deletions, and breaking/non-breaking signature shifts:
 
 ```bash
-ml_ecosystem_snapshots diff ./snapshots/jax_v0.4.30.json ./snapshots/jax_v0.4.31.json --changelog
+ml_ecosystem_snapshots diff ./snapshots/jax_v0.12.0.json ./snapshots/jax_v0.12.1.json --changelog
 ```
 
 ### 4. Generate Python Type Stubs (`.pyi`)
@@ -161,7 +161,7 @@ ml_ecosystem_snapshots diff ./snapshots/jax_v0.4.30.json ./snapshots/jax_v0.4.31
 Export snapshots back into PEP-484 `.pyi` type stubs with sanitized signatures and overload definitions:
 
 ```bash
-ml_ecosystem_snapshots generate-stubs --input ./snapshots/torch_v2.4.0.json --out-dir ./stubs/
+ml_ecosystem_snapshots generate-stubs --input ./snapshots/torch_v2.16.0.json --out-dir ./stubs/
 ```
 
 ### 5. Multi-Target Schema & Prompt Export
@@ -170,21 +170,21 @@ Export framework definitions to standard schemas, C++/TypeScript bindings, or co
 
 ```bash
 # Export to Pydantic V2 models
-ml_ecosystem_snapshots export --input ./snapshots/torch_v2.4.0.json --format pydantic --out-dir ./models/
+ml_ecosystem_snapshots export --input ./snapshots/torch_v2.16.0.json --format pydantic --out-dir ./models/
 
 # Export to OpenAPI 3.0 or JSON Schema specifications
-ml_ecosystem_snapshots export --input ./snapshots/torch_v2.4.0.json --format openapi --out-dir ./openapi/
-ml_ecosystem_snapshots export --input ./snapshots/torch_v2.4.0.json --format json_schema --out-dir ./schemas/
+ml_ecosystem_snapshots export --input ./snapshots/torch_v2.16.0.json --format openapi --out-dir ./openapi/
+ml_ecosystem_snapshots export --input ./snapshots/torch_v2.16.0.json --format json_schema --out-dir ./schemas/
 
 # Export to Protobuf v3, C++ headers, or TypeScript interfaces
-ml_ecosystem_snapshots export --input ./snapshots/torch_v2.4.0.json --format protobuf --out-dir ./proto/
-ml_ecosystem_snapshots export --input ./snapshots/torch_v2.4.0.json --format cpp_header --out-dir ./include/
-ml_ecosystem_snapshots export --input ./snapshots/torch_v2.4.0.json --format typescript --out-dir ./ts/
+ml_ecosystem_snapshots export --input ./snapshots/torch_v2.16.0.json --format protobuf --out-dir ./proto/
+ml_ecosystem_snapshots export --input ./snapshots/torch_v2.16.0.json --format cpp_header --out-dir ./include/
+ml_ecosystem_snapshots export --input ./snapshots/torch_v2.16.0.json --format typescript --out-dir ./ts/
 
 # Export compact, typed LLM or hardware/compiler prompt contexts with hallucination guards
 # (llm_prompt, scoped_prompt, sass_prompt, ptx_prompt, rdna_prompt, mlir_prompt, stablehlo_prompt)
-ml_ecosystem_snapshots export --input ./snapshots/torch_v2.4.0.json --format llm_prompt --out-dir ./prompts/
-ml_ecosystem_snapshots export --input ./snapshots/torch_v2.4.0.json --format scoped_prompt --out-dir ./prompts/
+ml_ecosystem_snapshots export --input ./snapshots/torch_v2.16.0.json --format llm_prompt --out-dir ./prompts/
+ml_ecosystem_snapshots export --input ./snapshots/torch_v2.16.0.json --format scoped_prompt --out-dir ./prompts/
 ```
 
 ### 6. Hardware ISA, Compiler Dialect & Domain Verification
@@ -213,7 +213,7 @@ ml_ecosystem_snapshots check-onnx Conv --inputs-count 3 --attributes kernel_shap
 ml_ecosystem_snapshots list-snapshots
 
 # Download official pre-compiled snapshot releases into cache
-ml_ecosystem_snapshots pull torch@2.4.0
+ml_ecosystem_snapshots pull torch@2.16.0
 ml_ecosystem_snapshots download-all
 
 # Cryptographically verify the integrity of cached snapshot files
@@ -253,9 +253,9 @@ ml_ecosystem_snapshots mcp
 | `check_wgsl_op` | Verify WebGPU WGSL shader operations and storage/workgroup intrinsics. |
 | `check_onnx_op` | Verify ONNX operator inputs, domains, and attributes against specification. |
 | `check_metal_op` | Verify Apple Metal Shading Language (MSL) compute operations and address spaces. |
-| `check_wasm_instruction` | Verify WebAssembly 2.0 / 128-bit SIMD instructions and operand counts. |
+| `check_wasm_instruction` | Verify WebAssembly 3.0 / 128-bit SIMD instructions and operand counts. |
 | `check_webgl_op` | Verify WebGL 2.0 / GLSL ES 3.00 context and shader built-in operations. |
-| `check_cpp_op` | Verify C++17 / PyBind11 runtime math, memory, and tensor buffer intrinsics. |
+| `check_cpp_op` | Verify C++23 / PyBind11 runtime math, memory, and tensor buffer intrinsics. |
 | `check_array_api_op` | Verify Python Array API Standard operations, inputs, and keyword arguments. |
 | `check_scipy_op` | Verify SciPy scientific computing operations (`special`, `linalg`, `signal`, `fft`). |
 | `check_torchvision_op` | Verify TorchVision computer vision operators and transforms. |
@@ -396,7 +396,7 @@ print("StableHLO Grounded:", hlo_report.is_grounded)
 
 - **[ml-switcheroo](https://github.com/SamuelMarks/ml-switcheroo)**: Universal compiler and transpiler solving the $O(N^2)$ ML interoperability problem by translating dialects (PyTorch, JAX, TensorFlow) through a canonical intermediate representation.
 - **[ml-switcheroo-compiler](https://github.com/SamuelMarks/ml-switcheroo-compiler)**: Core execution backend lowering Unified IR into WebGPU and WASM SIMD binaries for zero-dependency execution.
-- **[zero-zoo](https://github.com/SamuelMarks/zero-zoo)**: Verification matrix ensuring that lightweight API shells (like `zero-pytorch`) produce float-for-float identical results compared to native frameworks.
+- **[zero-zoo](https://github.com/SamuelMarks/zero-zoo)**: Verification matrix ensuring that lightweight API shells (like `zero-pytorch` and `zero-jax`) produce float-for-float identical results compared to native frameworks.
 
 ---
 

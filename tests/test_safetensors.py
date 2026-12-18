@@ -29,7 +29,7 @@ def _ensure_scoped_safetensors(monkeypatch: pytest.MonkeyPatch) -> None:
     """
     if "safetensors" not in sys.modules:
         fake_st = types.ModuleType("safetensors")
-        monkeypatch.setattr(fake_st, "__version__", "0.7.0", raising=False)
+        monkeypatch.setattr(fake_st, "__version__", "0.8.0", raising=False)
         monkeypatch.setitem(sys.modules, "safetensors", fake_st)
 
 

@@ -11,7 +11,7 @@ from collections import defaultdict
 
 from ml_ecosystem_snapshots.models import IsaInstructionRecordModel, JsonValue
 
-LLVM_REPO_BASE = "https://raw.githubusercontent.com/llvm/llvm-project/main/llvm/lib/Target/AMDGPU"
+LLVM_REPO_BASE = "https://raw.githubusercontent.com/llvm/llvm-project/llvmorg-23.1.8/llvm/lib/Target/AMDGPU"
 TD_FILES = [
     "VOP1Instructions.td",
     "VOP2Instructions.td",
@@ -436,8 +436,8 @@ def scrape_amd_rdna(
     output_path: str | None = None,
     tblgen_json_path: str | None = None,
     local_dir: str | None = None,
-    llvm_version: str = "19.1.0",
-    rocm_version: str = "6.2.0",
+    llvm_version: str = "23.1.8",
+    rocm_version: str = "10.2.0",
 ) -> list[IsaInstructionRecordModel]:
     """Scrape AMD RDNA TableGen sources or parse TableGen JSON and write the exhaustive JSON dump.
 
@@ -445,8 +445,8 @@ def scrape_amd_rdna(
         output_path: Optional path to save the output JSON.
         tblgen_json_path: Optional path to an llvm-tblgen --dump-json output file.
         local_dir: Optional local directory containing LLVM AMDGPU TableGen files.
-        llvm_version: Target LLVM version string (e.g. '19.1.0').
-        rocm_version: Target ROCm version string (e.g. '6.2.0').
+        llvm_version: Target LLVM version string (e.g. '23.1.8').
+        rocm_version: Target ROCm version string (e.g. '10.2.0').
 
     Returns:
         Exhaustive list of AMD RDNA instructions.
@@ -546,14 +546,14 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument(
         "--llvm-version",
         type=str,
-        default="19.1.0",
-        help="LLVM version (default: '19.1.0').",
+        default="23.1.8",
+        help="LLVM version (default: '23.1.8').",
     )
     parser.add_argument(
         "--rocm-version",
         type=str,
-        default="6.2.0",
-        help="ROCm version (default: '6.2.0').",
+        default="10.2.0",
+        help="ROCm version (default: '10.2.0').",
     )
     parser.add_argument(
         "--tblgen-json",

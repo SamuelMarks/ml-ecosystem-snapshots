@@ -20,8 +20,8 @@ from ml_ecosystem_snapshots.mcp_server import check_flash_attention_op
 
 def test_flash_attention_version() -> None:
     """Verify that get_pkg_version returns expected version for flash_attention and flash_attn."""
-    assert get_pkg_version("flash_attention") == "2.6.3"
-    assert get_pkg_version("flash_attn") == "2.6.3"
+    assert get_pkg_version("flash_attention") == "2.8.3"
+    assert get_pkg_version("flash_attn") == "2.8.3"
 
 
 def test_collect_api_unsupported_category() -> None:

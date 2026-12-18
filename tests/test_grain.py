@@ -37,8 +37,8 @@ def test_grain_docstring_parser_and_version() -> None:
             return_value=None,
         ),
     ):
-        assert get_pkg_version("grain") == "0.2.2"
-        assert get_pkg_version("pygrain") == "0.2.2"
+        assert get_pkg_version("grain") == "0.2.19"
+        assert get_pkg_version("pygrain") == "0.2.19"
 
 
 def test_get_grain_module_and_griffe_offline_and_live(

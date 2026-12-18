@@ -17,16 +17,16 @@ from ml_ecosystem_snapshots.tools.ptx.scraper import scrape_ptx as _scrape_ptx_i
 def scrape_ptx(
     td_dir: str | None = None,
     output_path: str | None = None,
-    isa_version: str = "8.5",
-    cuda_version: str = "12.6.0",
+    isa_version: str = "9.5",
+    cuda_version: str = "13.5.1",
 ) -> list[IsaInstructionRecordModel]:
     """Scrape NVPTX TableGen definitions and write the exhaustive PTX ISA dump.
 
     Args:
         td_dir: Optional directory containing local NVPTX TableGen files.
         output_path: Target path to write exhaustive JSON.
-        isa_version: Target PTX ISA version string (e.g. 8.5).
-        cuda_version: Target CUDA toolkit version string (e.g. 12.6.0).
+        isa_version: Target PTX ISA version string (e.g. 9.5).
+        cuda_version: Target CUDA toolkit version string (e.g. 13.5.1).
 
     Returns:
         List of generated instruction metadata records.

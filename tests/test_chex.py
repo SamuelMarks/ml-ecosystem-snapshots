@@ -347,7 +347,7 @@ def test_extract_version_with_griffe_branches() -> None:
             return_value=None,
         ),
     ):
-        assert get_pkg_version("chex") == "0.1.87"
+        assert get_pkg_version("chex") == "0.1.92"
 
 
 def test_extract_snapshot_chex(monkeypatch: pytest.MonkeyPatch) -> None:

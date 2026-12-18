@@ -1,12 +1,12 @@
 # Architecture
 
-The `ml_ecosystem_snapshots` library (**Tier 1** in the ecosystem dependency DAG, layered directly atop **Tier 0** `ml-switcheroo-ir` `v0.0.9`) is engineered to solve a critical foundational problem: **Introspecting dynamic, C-extension heavy Machine Learning frameworks, compiler intermediate representations (IR), and hardware instruction set architectures (ISAs) safely, deterministically, and offline**, then serializing that structural data into lightweight, type-safe schemas that power anti-hallucination grounding engines, transpilers, IDE stubs, and Model Context Protocol (MCP) servers.
+The `ml_ecosystem_snapshots` library (**Tier 1** in the ecosystem dependency DAG, layered directly atop **Tier 0** `ml-switcheroo-ir` `v0.0.11`) is engineered to solve a critical foundational problem: **Introspecting dynamic, C-extension heavy Machine Learning frameworks, compiler intermediate representations (IR), and hardware instruction set architectures (ISAs) safely, deterministically, and offline**, then serializing that structural data into lightweight, type-safe schemas that power anti-hallucination grounding engines, transpilers, IDE stubs, and Model Context Protocol (MCP) servers.
 
 ## 0. Ecosystem Repository Taxonomy (`Tier 0` & `Tier 1`)
 
 The ecosystem enforces a strictly layered, acyclic dependency DAG:
-- **Tier 0 (`ml-switcheroo-ir` `v0.0.9`)**: Zero-internal-dependency algebraic IR foundation providing `LogicalGraph`, `FrozenLogicalGraph`, `GhostRef` / `SnapshotEnvelope`, explicit typeclasses (`Eq`, `Ord`, `Semigroup`, `Monoid`, `NonEmpty`, `Result`, `Validation`, `Codec`, `Pretty`, `Endo`), `IrDomainError`, `ProvenGraph`, and `FILE_COMPLIANCE_MONOID`.
-- **Tier 1 (`ml-ecosystem-snapshots` `v0.0.9`)**: Canonical ground-truth snapshot extraction, closed `SnapshotDomainError` ADT, covariant cumulative `ProvenSnapshot[_SnapshotPhaseT_co]` proofs, pure `audit_module_sources` compliance scoring, and canonical `ground_proven_graph` verification consumed downstream by `ml-switcheroo` and `zero-*`.
+- **Tier 0 (`ml-switcheroo-ir` `v0.0.11`)**: Zero-internal-dependency algebraic IR foundation providing `LogicalGraph`, `FrozenLogicalGraph`, `GhostRef` / `SnapshotEnvelope`, `CanonicalOpFamily`, `DTYPE_TRANSFER_REGISTRY`, explicit typeclasses (`Eq`, `Ord`, `Semigroup`, `Monoid`, `NonEmpty`, `Result`, `Validation`, `Codec`, `Pretty`, `Endo`), `IrDomainError`, `ProvenGraph`, and `FILE_COMPLIANCE_MONOID`.
+- **Tier 1 (`ml-ecosystem-snapshots`)**: Canonical ground-truth snapshot extraction, closed `SnapshotDomainError` ADT, covariant cumulative `ProvenSnapshot[_SnapshotPhaseT_co]` proofs, pure `audit_module_sources` compliance scoring, and canonical `ground_proven_graph` verification consumed downstream by `ml-switcheroo` and `zero-*`.
 
 ---
 
@@ -92,6 +92,8 @@ classDiagram
         +str generated_at
         +Dict~str, JsonValue~ environment
         +Dict~str, List~ categories
+        +List~Dict~ operations
+        +List~Dict~ instructions
     }
 
     GhostRef o-- GhostOverload
@@ -160,7 +162,7 @@ graph TD
         IR_COL --> SAN
 
         SAN --> DEDUP[consolidate_aliases]
-        DEDUP --> ENV[serialization/: SnapshotEnvelope JSON / JSON.GZ]
+        DEDUP --> ENV[serialization/: SnapshotEnvelope JSON / JSON.GZ / JSON.ZST]
     end
 
     subgraph "Stage 2: Storage & Indexing"
@@ -246,7 +248,7 @@ The extraction engine manages lifecycle, concurrency, declarative provenance met
   - `stall_count`: Cycle stall duration (0–15).
   - `read_barrier_mask` & `write_barrier_mask`: Scoreboarding dependency barrier tokens (0–5).
   - `register_reuse_flags`: Hardware register reuse cache flags (`R*.reuse`).
-- **Microarchitectures:** Discrete tagging per NVIDIA compute capability: `["sm_70", "sm_75", "sm_80", "sm_86", "sm_89", "sm_90", "sm_100"]`. Uniform Registers (`UR`) are restricted to `sm_75+`, and asynchronous warpgroup matrix instructions (`WGMMA`) are restricted to Hopper+ (`sm_90+`).
+- **Microarchitectures:** Discrete tagging per NVIDIA compute capability (CUDA 13.5.1, `nvidia_sass_v13.5.1.json`): `["sm_70", "sm_75", "sm_80", "sm_86", "sm_89", "sm_90", "sm_100"]`. Uniform Registers (`UR`) are restricted to `sm_75+`, and asynchronous warpgroup matrix instructions (`WGMMA`) are restricted to Hopper+ (`sm_90+`).
 - **Modifiers & Operands:** Instruction modifiers (e.g. `.SAT`, `.FTZ`, `.F16`) and structured operand records with explicit register classes.
 
 ### B. AMD RDNA / CDNA Schema (`frameworks/amd_rdna.py`)
@@ -254,13 +256,13 @@ The extraction engine manages lifecycle, concurrency, declarative provenance met
 - **Encoding Formats:** Models VOP1, VOP2, VOP3, VOP3P, VOPD (dual-issue), SOP1, SOP2, SOPK, SOPP, SMEM, and FLAT instruction profiles.
 - **Modifiers:** Supports input negation (`-src`), absolute value (`|src|`), saturation (`clamp`), and output multipliers (`omod:2`, `omod:4`, `omod:div2`).
 - **Register Alignment:** Enforces 32-bit `VGPR`, strictly even-aligned 64-bit pairs `V[n:n+1]`, 128-bit quads `V[n:n+3]`, and 256-bit matrix accumulator registers (`a[n:n+3]` on GFX9/CDNA).
-- **Dual-Issue Profile (VOPD):** Captures opcode pairing rules and operand constraints for RDNA3/GFX11 and RDNA4/GFX12.
+- **Dual-Issue Profile (VOPD):** Captures opcode pairing rules and operand constraints across LLVM 23.1.8 (`amd_rdna_v23.1.8.json`, `GFX9/CDNA` through `GFX11/RDNA3`, `GFX11.5`, and `GFX12/RDNA4`).
 
 ### C. NVIDIA PTX Schema (`frameworks/nvidia_ptx.py`)
 - **Domain Type:** `GhostIsaRef` (`domain_type="isa"`)
 - **State Spaces:** Models `.reg`, `.sreg`, `.const`, `.global`, `.local`, `.param`, and `.shared` memory spaces.
 - **Types & Vector Widths:** Full support for bit types (`.b8`–`.b128`), unsigned/signed integers (`.u8`–`.u64`, `.s8`–`.s64`), standard floats (`.f16`, `.f32`, `.f64`, `.tf32`, `.bf16`), 8-bit floating point formats (`.e4m3`, `.e5m2`), and vector widths (`.v2`, `.v4`).
-- **Scopes:** Memory visibility scopes (`.cta`, `.cluster`, `.gpu`, `.sys`).
+- **Scopes:** Memory visibility scopes (`.cta`, `.cluster`, `.gpu`, `.sys`) across PTX ISA 9.5 (`nvidia_ptx_v9.5.json`).
 
 ### D. StableHLO Dialect Schema (`frameworks/stablehlo.py`)
 - **Domain Type:** `GhostMlirRef` (`domain_type="mlir"`)
@@ -269,11 +271,11 @@ The extraction engine manages lifecycle, concurrency, declarative provenance met
   - `ConvDimensionNumbersAttr`: Input, kernel, and output spatial/feature dimensions.
   - `ScatterDimensionNumbersAttr` & `GatherDimensionNumbersAttr`: Window dimensions, batching dims, and index mappings.
   - `ComparisonDirectionAttr` & `PrecisionAttr`: Direction enums (`EQ`, `NE`, `GE`, `GT`, `LE`, `LT`) and precision modes (`DEFAULT`, `HIGH`, `HIGHEST`).
-- **Regions & Block Arguments:** Enforces block argument signatures for control-flow and higher-order operations (`stablehlo.reduce`, `stablehlo.while`, `stablehlo.sort`).
+- **Regions & Block Arguments:** Enforces block argument signatures for control-flow and higher-order operations (`stablehlo.reduce`, `stablehlo.while`, `stablehlo.sort`) across StableHLO v1.20.0 (`stablehlo_v1.20.0.json`).
 
 ### E. Core MLIR Dialects Schema (`frameworks/mlir.py`)
 - **Domain Type:** `GhostMlirRef` (`domain_type="mlir"`)
-- **TableGen ODS Source:** Parsed from LLVM TableGen definitions across 9 core ML dialects (`arith`, `math`, `tensor`, `linalg`, `scf`, `func`, `memref`, `gpu`, and `vector`) via `tools/scrape_mlir.py` (with 6 core dialects currently bundled in `mlir_v19.1.0.json` and extended `llvm`/`nvvm`/`rocdl` dialect support in `frameworks/mlir.py`).
+- **TableGen ODS Source:** Parsed from LLVM TableGen definitions across 9 core ML dialects (`arith`, `math`, `tensor`, `linalg`, `scf`, `func`, `memref`, `gpu`, and `vector`) via `tools/scrape_mlir.py` (with core dialects bundled in `mlir_v23.1.8.json` and extended `llvm`/`nvvm`/`rocdl` dialect support in `frameworks/mlir.py`).
 - **Traits & Constraints:** Verification traits (`SameOperandsAndResultType`, `Commutative`) and ODS type constraints (`AnyTensor`, `RankedTensorOf`, `AnyFloat`, `Index`).
 
 ### F. Domain-Specific DSLs (`frameworks/html_dsl.py`, `latex_dsl.py`, `tikz.py`)
@@ -316,7 +318,7 @@ The MCP server (`mcp/protocol.py`, `mcp/registry.py`, `mcp/schemas.py`, `mcp/cac
 |:---|:---|:---|
 | `get_api_signature` | Retrieve ground-truth parameter types, defaults, and return specifications | `framework`, `api_path`, `version` |
 | `search_apis` | Search operations and mnemonics by keyword or prefix | `framework`, `query`, `limit`, `version` |
-| `check_hallucination` | Verify whether an API path or keyword arguments represent LLM hallucinations | `framework`, `api_path`, `kwargs`, `args_count`, `version`, `strict_kwargs`, `kwarg_values` |
+| `check_hallucination` | Verify whether an API path or keyword arguments represent LLM hallucinations | `framework`, `api_path`, `kwargs`, `args_count`, `strict_kwargs`, `version` |
 | `explain_anti_pattern` | Provide canonical migration advice and rationale for flagged anti-patterns | `framework`, `api_path`, `hallucinated_argument`, `passed_value` |
 | `check_code_block` | Batch verify an entire code block for invalid APIs, kwargs, and hardware rules | `code`, `framework`, `version`, `sm_arch`, `gfx_arch` |
 | `translate_concept_arguments` | Translate arguments across frameworks using concept parameter mapping schemas | `concept`, `source_framework`, `target_framework`, `source_kwargs` |
@@ -328,9 +330,9 @@ The MCP server (`mcp/protocol.py`, `mcp/registry.py`, `mcp/schemas.py`, `mcp/cac
 | `check_wgsl_op` | Validate WebGPU WGSL shader operation against specification | `op_name`, `inputs_count`, `attributes` |
 | `check_onnx_op` | Validate ONNX operator inputs, domain, and attributes | `op_name`, `domain`, `inputs_count`, `attributes` |
 | `check_metal_op` | Validate Apple Metal MSL compute operation and address space | `op_name`, `address_space`, `inputs_count`, `attributes` |
-| `check_wasm_instruction` | Validate WebAssembly 2.0 / SIMD instruction and operand count | `mnemonic`, `operands_count`, `attributes` |
+| `check_wasm_instruction` | Validate WebAssembly 3.0 / SIMD instruction and operand count | `mnemonic`, `operands_count`, `attributes` |
 | `check_webgl_op` | Validate WebGL 2.0 / GLSL ES 3.00 operation and arguments | `op_name`, `inputs_count`, `attributes` |
-| `check_cpp_op` | Validate C++17 / PyBind11 runtime operation | `op_name`, `inputs_count`, `attributes` |
+| `check_cpp_op` | Validate C++23 / PyBind11 runtime operation | `op_name`, `inputs_count`, `attributes` |
 | `check_array_api_op` | Validate Python Array API Standard operation | `op_name`, `inputs_count`, `attributes` |
 | `check_scipy_op` | Validate SciPy scientific computing operation | `op_name`, `inputs_count`, `attributes` |
 | `check_torchvision_op` | Validate TorchVision computer vision operation | `op_name`, `inputs_count`, `attributes` |
@@ -397,7 +399,7 @@ To achieve sub-millisecond symbol lookups without loading multi-megabyte JSON tr
 The command-line interface (`cli/parser.py`, `cli/resolver.py`, and `cli/commands/`) provides the user-facing entrypoint for snapshot capture, inspection, and verification.
 
 ### Multi-Tier Snapshot Path Resolution (`resolve_snapshot_path`)
-Resolves snapshot identifiers (e.g. `torch`, `torch_v2.4.0.json`, or custom paths) across a cascading hierarchy:
+Resolves snapshot identifiers (e.g. `torch`, `torch_v2.16.0.json`, or custom paths) across a cascading hierarchy:
 1. Exact file path or `.json` suffix.
 2. Custom paths defined in `ML_SNAPSHOTS_PATH`.
 3. Package-bundled `src/ml_ecosystem_snapshots/snapshots/` and `frameworks/`.
@@ -428,9 +430,9 @@ Resolves snapshot identifiers (e.g. `torch`, `torch_v2.4.0.json`, or custom path
 | `check-wgsl` | Validate WGSL shader or operation against WebGPU specification |
 | `check-onnx` | Validate ONNX operator against official specification |
 | `check-metal` | Validate Apple Metal MSL compute operation and address space |
-| `check-wasm` | Validate WebAssembly 2.0 / SIMD instruction against specification |
+| `check-wasm` | Validate WebAssembly 3.0 / SIMD instruction against specification |
 | `check-webgl` | Validate WebGL 2.0 / GLSL ES 3.00 operation against specification |
-| `check-cpp` | Validate C++17 / PyBind11 runtime operation against specification |
+| `check-cpp` | Validate C++23 / PyBind11 runtime operation against specification |
 | `check-array-api` | Validate Python Array API Standard operation against specification |
 | `check-scipy` | Validate SciPy scientific computing operation against specification |
 | `check-torchvision` | Validate TorchVision operation against specification |
@@ -448,7 +450,7 @@ Resolves snapshot identifiers (e.g. `torch`, `torch_v2.4.0.json`, or custom path
 
 ## 11. Pure Functional Core, Closed Error ADTs, Explicit Typeclasses & Cumulative Proofs (`errors.py`, `identifiers.py`, `typeclasses.py`, `proofs.py`)
 
-Aligned with **Tier 0** `ml-switcheroo-ir` v0.0.9 (`ir_v0.0.9.json`), **Tier 1** `ml-ecosystem-snapshots` v0.0.9 separates its **Pure Functional Core** from its **Imperative Shell** (`cli/`, `mcp/`, `tools/`, `scripts/`):
+Aligned with **Tier 0** `ml-switcheroo-ir` v0.0.11 (`ir_v0.0.11.json`), **Tier 1** `ml-ecosystem-snapshots` separates its **Pure Functional Core** from its **Imperative Shell** (`cli/`, `mcp/`, `tools/`, `scripts/`):
 
 - **Closed Algebraic `SnapshotDomainError` ADT (`errors.py` & `exceptions.py`)**: Replaces open OOP exception trees with 11 frozen `@dataclass(frozen=True)` variants (`SnapshotNotFoundFault`, `SnapshotEnvelopeFault`, `IdentifierValidationFault`, `HydrationBatchFault`, `DeterminismLeakFault`, `IntrospectionFault`, `CExtensionParseFault`, `ComplianceThresholdFault`, `GroundingBatchFault`, `OfflineNetworkFault`, and compositional `UpstreamIrFault`), paired with `SNAPSHOT_DOMAIN_ERROR_EQ`, `SNAPSHOT_DOMAIN_ERROR_PRETTY`, and `assert_never`-verified `format_snapshot_error`. Imperative CLI/MCP edges unwrap via `raise_snapshot_boundary` / `raise_validation_boundary` into `SnapshotError(domain_error)`.
 - **Deep Immutability**: Domain and report schemas across `models.py`, `diff.py`, `compliance/models.py`, `grounding/models.py`, `mcp/protocol.py`, `c_extension_sig.py`, and `introspection/sanitize.py` enforce `pydantic.ConfigDict(frozen=True)` and immutable `tuple[..., ...]` sequence fields.

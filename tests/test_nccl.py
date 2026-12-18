@@ -20,8 +20,8 @@ from ml_ecosystem_snapshots.mcp_server import check_nccl_op
 
 def test_nccl_version() -> None:
     """Verify that get_pkg_version returns expected version for nccl and rccl."""
-    assert get_pkg_version("nccl") == "2.21"
-    assert get_pkg_version("rccl") == "2.21"
+    assert get_pkg_version("nccl") == "2.32.7"
+    assert get_pkg_version("rccl") == "2.32.7"
 
 
 def test_collect_api_unsupported_category() -> None:

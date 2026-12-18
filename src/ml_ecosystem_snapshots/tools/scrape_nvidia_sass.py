@@ -670,7 +670,7 @@ def scrape_sass(
     input_path: str | None = None,
     output_path: str | None = None,
     expand_catalog: bool = False,
-    cuda_version: str = "12.6.0",
+    cuda_version: str = "13.5.1",
 ) -> list[IsaInstructionRecordModel]:
     """Scrape NVIDIA SASS instructions from a specified or default input source.
 
@@ -678,7 +678,7 @@ def scrape_sass(
         input_path: Optional path to JSON metadata or nvdisasm output text.
         output_path: Optional path to save the exhaustive JSON output.
         expand_catalog: Whether to expand the scraped instructions into the full 1000+ ISA catalog.
-        cuda_version: Target CUDA toolkit version string (e.g. '12.6.0').
+        cuda_version: Target CUDA toolkit version string (e.g. '13.5.1').
 
     Returns:
         List of scraped instruction definitions.
@@ -750,8 +750,8 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument(
         "--cuda-version",
         type=str,
-        default="12.6.0",
-        help="CUDA toolkit version (default: '12.6.0').",
+        default="13.5.1",
+        help="CUDA toolkit version (default: '13.5.1').",
     )
     parser.add_argument(
         "--input-path",

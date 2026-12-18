@@ -147,7 +147,11 @@ def _resolve_tensorflow_or_cupy_version(package_name: str) -> str | None:
 
             return _read_module_dunder_version(cupy)
         except ImportError:
-            return importlib.metadata.version("cupy-cuda12x")
+            try:
+                return importlib.metadata.version("cupy-cuda13x")
+            except (importlib.metadata.PackageNotFoundError, ImportError, OSError, ValueError) as exc:
+                _LOGGER.debug("cupy-cuda13x metadata not found, trying cupy-cuda12x: %s", exc)
+                return importlib.metadata.version("cupy-cuda12x")
     try:
         import tensorflow as tf
 

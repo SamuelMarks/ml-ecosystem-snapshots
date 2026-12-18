@@ -1,6 +1,6 @@
-"""WebAssembly 2.0 and Fixed-Width SIMD (v128) Instruction Set Snapshot Extractor.
+"""WebAssembly 3.0 and Fixed-Width SIMD (v128) Instruction Set Snapshot Extractor.
 
-Formalizes W3C WebAssembly 2.0 instructions, 128-bit vector arithmetic (f32x4, i32x4),
+Formalizes W3C WebAssembly 3.0 instructions, 128-bit vector arithmetic (f32x4, i32x4),
 memory access operators (v128.load, v128.store), and lane swizzles.
 """
 
@@ -180,7 +180,7 @@ def collect_api(category: SemanticTier, include_nonpublic: bool = False) -> list
         empty_return_type="None",
         provenance_fn=lambda op: {
             "source_type": "wasm_spec",
-            "upstream_version": "2.0",
+            "upstream_version": "3.0",
             "category": op.category or "simd",
         },
         default_doc_fn=lambda mnemonic: f"WebAssembly {mnemonic} instruction.",

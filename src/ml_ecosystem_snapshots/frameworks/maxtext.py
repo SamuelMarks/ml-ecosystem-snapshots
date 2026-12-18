@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import ast
 import glob
+import importlib.util
 import os
 import types
 
@@ -94,7 +95,7 @@ def _parse_maxtext_classes(dir_path: str, module_prefix: str) -> list[GhostRef]:
 
 
 def _get_package_search_dir(mod: types.ModuleType) -> str | None:
-    """Resolve the root directory of a package module via `inspect.getmembers`.
+    """Resolve the root directory of a package module via package spec or runtime member dict.
 
     Args:
         mod: Loaded Python module object.
@@ -102,6 +103,10 @@ def _get_package_search_dir(mod: types.ModuleType) -> str | None:
     Returns:
         First package directory path or None.
     """
+    if isinstance(mod, types.ModuleType):
+        spec = importlib.util.find_spec("maxtext")
+        if spec is not None and spec.submodule_search_locations:
+            return str(list(spec.submodule_search_locations)[0])
     members = get_member_dict(mod)
     raw_path = members.get("__path__")
     if isinstance(raw_path, list) and raw_path:

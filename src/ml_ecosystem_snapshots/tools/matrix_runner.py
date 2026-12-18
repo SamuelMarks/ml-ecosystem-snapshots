@@ -12,9 +12,9 @@ from pathlib import Path
 from ml_ecosystem_snapshots.exceptions import SnapshotError
 
 DEFAULT_MATRIX = {
-    "torch": ["1.13.1", "2.0.1", "2.3.0"],
-    "tensorflow": ["2.13.0", "2.16.1"],
-    "transformers": ["4.30.0", "4.40.0"],
+    "torch": ["2.0.1", "2.3.0", "2.16.0"],
+    "tensorflow": ["2.16.1", "2.22.0"],
+    "transformers": ["4.40.0", "5.27.1"],
 }
 
 
@@ -33,14 +33,14 @@ def build_and_run(framework: str, version: str, output_dir: Path, check: bool = 
     print(f"Running matrix for {framework}=={version}")
 
     dockerfile_content = f"""
-    FROM python:3.9-slim
+    FROM python:3.12-slim
 
     RUN pip install {framework}=={version}
     COPY . /app
     WORKDIR /app
     RUN pip install -e .
 
-    CMD ["ml_ecosystem_snapshots", "capture", "--framework", "{framework}", "--output-dir", "/out"]
+    CMD ["ml_ecosystem_snapshots", "capture", "{framework}", "--out-dir", "/out"]
     """
 
     with tempfile.TemporaryDirectory() as tmpdir:

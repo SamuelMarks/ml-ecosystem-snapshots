@@ -177,13 +177,13 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument(
         "--tag",
         type=str,
-        default="llvmorg-19.1.0",
+        default="llvmorg-23.1.8",
         help="Git tag or release tag for upstream LLVM.",
     )
     parser.add_argument(
         "--version",
         type=str,
-        default="19.1.0",
+        default="23.1.8",
         help="SemVer version for the MLIR dialect snapshot.",
     )
     parser.add_argument(

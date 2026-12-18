@@ -29,7 +29,7 @@ def _ensure_scoped_torchvision(monkeypatch: pytest.MonkeyPatch) -> None:
     """
     if "torchvision" not in sys.modules:
         fake_tv = types.ModuleType("torchvision")
-        monkeypatch.setattr(fake_tv, "__version__", "0.23.0", raising=False)
+        monkeypatch.setattr(fake_tv, "__version__", "0.29.2", raising=False)
         monkeypatch.setitem(sys.modules, "torchvision", fake_tv)
 
 

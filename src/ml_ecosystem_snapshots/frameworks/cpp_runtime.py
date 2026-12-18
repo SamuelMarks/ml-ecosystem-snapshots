@@ -1,6 +1,6 @@
-"""C++17 and PyBind11 Native Tensor Runtime Snapshot Extractor.
+"""C++23 and PyBind11 Native Tensor Runtime Snapshot Extractor.
 
-Formalizes standard C++17 STL algorithms, mathematical intrinsics (<cmath>),
+Formalizes standard C++23 STL algorithms, mathematical intrinsics (<cmath>),
 and PyBind11/LibTorch tensor buffer access functions.
 """
 
@@ -134,11 +134,11 @@ def collect_api(category: SemanticTier, include_nonpublic: bool = False) -> list
         empty_return_type="void",
         provenance_fn=lambda op: {
             "source_type": "cpp_spec",
-            "upstream_version": "17",
+            "upstream_version": "23",
             "category": op.category or "runtime",
         },
         default_doc_fn=lambda op_name: f"C++ {op_name} operation.",
-        environment_tags=("cpp", "cpp17", "pybind11"),
+        environment_tags=("cpp", "cpp23", "pybind11"),
     )
 
 

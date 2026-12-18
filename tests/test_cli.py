@@ -117,7 +117,7 @@ def test_cli_capture_real_snapshots(
     assert "Warning: The following frameworks are unsupported and will be skipped: unsupported_fw" in out_text
     assert "Skipping jax" in out_text
 
-    written_html = out_explicit / "html_dsl_v0.0.2.json"
+    written_html = out_explicit / "html_dsl_v0.0.6.json"
     assert written_html.is_file()
     parsed_html = json.loads(written_html.read_text(encoding="utf-8"))
     assert parsed_html["target"] == "html_dsl"
@@ -131,7 +131,7 @@ def test_cli_capture_real_snapshots(
             out_dir=str(out_valid_only),
         )
     )
-    assert (out_valid_only / "html_dsl_v0.0.2.json").is_file()
+    assert (out_valid_only / "html_dsl_v0.0.6.json").is_file()
     _ = capsys.readouterr()
 
     scoped_collectors = {
@@ -154,7 +154,7 @@ def test_cli_capture_real_snapshots(
     wildcard_out = capsys.readouterr().out
     assert "Saved snapshot to" in wildcard_out
     assert "Skipping jax" in wildcard_out
-    assert (out_wildcard / "html_dsl_v0.0.2.json").is_file()
+    assert (out_wildcard / "html_dsl_v0.0.6.json").is_file()
 
     out_default_all = tmp_path / "captured_all"
     cmd_capture(
@@ -166,7 +166,7 @@ def test_cli_capture_real_snapshots(
     )
     all_out = capsys.readouterr().out
     assert "Saved snapshot to" in all_out
-    assert (out_default_all / "html_dsl_v0.0.2.json").is_file()
+    assert (out_default_all / "html_dsl_v0.0.6.json").is_file()
 
 
 def test_cli_diff_and_changelog_real_json_and_gzip(

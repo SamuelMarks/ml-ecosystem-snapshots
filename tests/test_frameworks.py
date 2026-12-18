@@ -2273,6 +2273,20 @@ def test_maxtext_collect(mocker: pytest_mock.MockerFixture) -> None:
     mocker.patch.object(maxtext_fw, "maxtext", FakeMaxtextNoPath())
     assert maxtext_fw.collect_api(SemanticTier.MODEL) == []
 
+    # test ModuleType resolution via importlib.util.find_spec
+    import importlib.machinery
+
+    real_mod = types.ModuleType("maxtext")
+    mocker.patch.object(maxtext_fw, "maxtext", real_mod)
+    fake_spec = importlib.machinery.ModuleSpec("maxtext", None, is_package=True)
+    fake_spec.submodule_search_locations = ["fake/spec_path"]
+    mocker.patch("importlib.util.find_spec", return_value=fake_spec)
+    mocker.patch("glob.glob", return_value=[])
+    assert maxtext_fw.collect_api(SemanticTier.MODEL) == []
+
+    mocker.patch("importlib.util.find_spec", return_value=None)
+    assert maxtext_fw.collect_api(SemanticTier.MODEL) == []
+
 
 def test_mlir_collect(mocker: pytest_mock.MockerFixture) -> None:
     """Test the mlir API collector.

@@ -340,8 +340,8 @@ def build_exhaustive_ptx_catalog(
 def scrape_ptx(
     td_dir: str | None = None,
     output_path: str | None = None,
-    isa_version: str = "8.5",
-    cuda_version: str = "12.6.0",
+    isa_version: str = "9.5",
+    cuda_version: str = "13.5.1",
     fetch_fn: typing.Callable[[str, str | None], str | None] | None = None,
 ) -> list[IsaInstructionRecordModel]:
     """Scrape NVPTX TableGen definitions and write the exhaustive PTX ISA dump.
@@ -349,8 +349,8 @@ def scrape_ptx(
     Args:
         td_dir: Optional directory containing local NVPTX TableGen files.
         output_path: Target path to write exhaustive JSON.
-        isa_version: Target PTX ISA version string (e.g. 8.5).
-        cuda_version: Target CUDA toolkit version string (e.g. 12.6.0).
+        isa_version: Target PTX ISA version string (e.g. 9.5).
+        cuda_version: Target CUDA toolkit version string (e.g. 13.5.1).
         fetch_fn: Optional custom TableGen file fetcher callback.
 
     Returns:
@@ -416,9 +416,9 @@ def build_ptx_arg_parser() -> argparse.ArgumentParser:
         default=None,
         help="Optional output path for nvidia_ptx_exhaustive.json.",
     )
-    parser.add_argument("--isa-version", default="8.5", help="Target PTX ISA version string (default: 8.5).")
+    parser.add_argument("--isa-version", default="9.5", help="Target PTX ISA version string (default: 9.5).")
     parser.add_argument(
-        "--cuda-version", default="12.6.0", help="Target CUDA toolkit version string (default: 12.6.0)."
+        "--cuda-version", default="13.5.1", help="Target CUDA toolkit version string (default: 13.5.1)."
     )
     return parser
 

@@ -38,8 +38,8 @@ def test_orbax_docstring_parser_and_version_fallback() -> None:
             return_value=None,
         ),
     ):
-        assert get_pkg_version("orbax") == "0.6.4"
-        assert get_pkg_version("orbax_checkpoint") == "0.6.4"
+        assert get_pkg_version("orbax") == "0.12.13"
+        assert get_pkg_version("orbax_checkpoint") == "0.12.13"
 
 
 def test_get_orbax_export_and_griffe_modules(

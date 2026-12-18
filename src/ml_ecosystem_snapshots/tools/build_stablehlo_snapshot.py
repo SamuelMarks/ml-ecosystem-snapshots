@@ -30,8 +30,8 @@ _src_dir = str(Path(__file__).resolve().parent.parent.parent)
 if _src_dir not in sys.path:
     sys.path.insert(0, _src_dir)
 
-SPEC_URL = "https://raw.githubusercontent.com/openxla/stablehlo/main/docs/spec.md"
-TABLEGEN_URL = "https://raw.githubusercontent.com/openxla/stablehlo/main/stablehlo/dialect/StablehloOps.td"
+SPEC_URL = "https://raw.githubusercontent.com/openxla/stablehlo/v1.20.0/docs/spec.md"
+TABLEGEN_URL = "https://raw.githubusercontent.com/openxla/stablehlo/v1.20.0/stablehlo/dialect/StablehloOps.td"
 
 
 def _resolve_stablehlo_content(
@@ -257,13 +257,13 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument(
         "--tag",
         type=str,
-        default="v1.9.0",
+        default="v1.20.0",
         help="Git tag or commit hash for upstream StableHLO.",
     )
     parser.add_argument(
         "--version",
         type=str,
-        default="1.9.0",
+        default="1.20.0",
         help="SemVer version string for the snapshot.",
     )
     parser.add_argument(

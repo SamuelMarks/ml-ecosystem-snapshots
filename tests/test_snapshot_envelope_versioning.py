@@ -143,14 +143,14 @@ def test_framework_loaders_dual_format_support() -> None:
 def test_get_pkg_version_canonical_defaults() -> None:
     """Test get_pkg_version returns canonical semver/spec versions for hardware and IR targets."""
     with mock.patch("os.path.exists", return_value=False):
-        assert get_pkg_version("stablehlo") == "1.9.0"
-        assert get_pkg_version("mlir") == "19.1.0"
-        assert get_pkg_version("nvidia_ptx") == "8.5"
-        assert get_pkg_version("nvidia_sass") == "12.6.0"
-        assert get_pkg_version("amd_rdna") == "19.1.0"
-        assert get_pkg_version("html_dsl") == "0.0.2"
-        assert get_pkg_version("latex_dsl") == "0.0.2"
-        assert get_pkg_version("tikz") == "0.0.2"
+        assert get_pkg_version("stablehlo") == "1.20.0"
+        assert get_pkg_version("mlir") == "23.1.8"
+        assert get_pkg_version("nvidia_ptx") == "9.5"
+        assert get_pkg_version("nvidia_sass") == "13.5.1"
+        assert get_pkg_version("amd_rdna") == "23.1.8"
+        assert get_pkg_version("html_dsl") == "0.0.6"
+        assert get_pkg_version("latex_dsl") == "0.0.6"
+        assert get_pkg_version("tikz") == "0.0.6"
 
 
 def test_extract_snapshot_provenance_metadata() -> None:

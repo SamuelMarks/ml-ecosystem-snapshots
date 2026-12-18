@@ -19,8 +19,8 @@ from ml_ecosystem_snapshots.mcp_server import check_array_api_op
 
 
 def test_array_api_version() -> None:
-    """Verify that get_pkg_version returns the 2024.12 specification version."""
-    assert get_pkg_version("array_api") == "2024.12"
+    """Verify that get_pkg_version returns the 2025.12 specification version."""
+    assert get_pkg_version("array_api") == "2025.12"
 
 
 def test_collect_api_unsupported_category() -> None:
@@ -98,7 +98,7 @@ def test_extract_snapshot_array_api() -> None:
 
     snap = raise_on_err(extract_snapshot("array_api")).to_wire_dict()
     assert snap.get("target") == "array_api"
-    assert snap.get("version") == "2024.12"
+    assert snap.get("version") == "2025.12"
     cats = snap.get("categories", {})
     assert isinstance(cats, dict)
     assert "array" in cats or "util" in cats

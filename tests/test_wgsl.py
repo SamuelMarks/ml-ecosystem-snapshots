@@ -69,7 +69,7 @@ def test_extract_snapshot_wgsl_envelope() -> None:
     from ml_ecosystem_snapshots.exceptions import raise_snapshot_boundary as raise_on_err
 
     snap = raise_on_err(extract_snapshot("wgsl")).to_wire_dict()
-    assert snap.get("version") == "draft-2024"
+    assert snap.get("version") == "draft-2026"
     assert "categories" in snap
     cats = snap["categories"]
     assert isinstance(cats, dict)

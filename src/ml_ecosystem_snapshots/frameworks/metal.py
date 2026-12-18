@@ -191,7 +191,7 @@ def collect_api(category: SemanticTier, include_nonpublic: bool = False) -> list
         empty_return_type="None",
         provenance_fn=lambda op: {
             "source_type": "metal_spec",
-            "upstream_version": "3.2",
+            "upstream_version": "4.1",
             "address_space": op.address_space or "thread",
             "category": op.category or "compute",
         },

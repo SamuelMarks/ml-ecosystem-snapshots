@@ -1,7 +1,7 @@
 """Python Array API Standard Snapshot Extractor.
 
 Extracts formal operator signatures, parameter constraints, positional/keyword distinctions,
-and semantic specifications from the Python Array API Standard (v2023.12 / v2024.12).
+and semantic specifications from the Python Array API Standard (v2024.12 / v2025.12).
 """
 
 from __future__ import annotations

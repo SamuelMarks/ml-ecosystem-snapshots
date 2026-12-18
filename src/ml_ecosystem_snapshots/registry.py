@@ -342,8 +342,8 @@ FRAMEWORK_PROVENANCE_METADATA: dict[str, ProvenanceMetadata] = {
             "sm_100",
         ),
         source_type="binary_disassembly",
-        upstream_commit="cuda-12.6-toolkit",
-        upstream_version="12.6.0",
+        upstream_commit="cuda-13.5.1-toolkit",
+        upstream_version="13.5.1",
         resolution_mode="exhaustive_json",
         emit_in_envelope=True,
     ),
@@ -360,8 +360,8 @@ FRAMEWORK_PROVENANCE_METADATA: dict[str, ProvenanceMetadata] = {
             "sm_100",
         ),
         source_type="tablegen",
-        upstream_commit="cuda-12.6",
-        upstream_version="8.5",
+        upstream_commit="cuda-13.5.1",
+        upstream_version="9.5",
         resolution_mode="exhaustive_json",
         emit_in_envelope=True,
     ),
@@ -375,22 +375,22 @@ FRAMEWORK_PROVENANCE_METADATA: dict[str, ProvenanceMetadata] = {
             "GFX12/RDNA4",
         ),
         source_type="tablegen",
-        upstream_commit="llvm-project-19.1.0",
-        upstream_version="19.1.0",
+        upstream_commit="llvm-project-23.1.8",
+        upstream_version="23.1.8",
         resolution_mode="exhaustive_json",
         emit_in_envelope=True,
     ),
     "stablehlo": ProvenanceMetadata(
         source_type="tablegen",
-        upstream_commit="v1.9.0",
-        upstream_version="1.9.0",
+        upstream_commit="v1.20.0",
+        upstream_version="1.20.0",
         resolution_mode="exhaustive_json",
         emit_in_envelope=True,
     ),
     "mlir": ProvenanceMetadata(
         source_type="tablegen",
-        upstream_commit="llvmorg-19.1.0",
-        upstream_version="19.1.0",
+        upstream_commit="llvmorg-23.1.8",
+        upstream_version="23.1.8",
         resolution_mode="pkg_alias",
         dist_name="mlir",
         emit_in_envelope=True,
@@ -398,89 +398,89 @@ FRAMEWORK_PROVENANCE_METADATA: dict[str, ProvenanceMetadata] = {
     # Document DSL specifications
     "html_dsl": ProvenanceMetadata(
         source_type="python_dsl",
-        upstream_commit="ml-switcheroo-v0.0.2",
-        upstream_version="0.0.2",
+        upstream_commit="ml-switcheroo-v0.0.6",
+        upstream_version="0.0.6",
         resolution_mode="static_spec",
         emit_in_envelope=True,
     ),
     "latex_dsl": ProvenanceMetadata(
         source_type="python_dsl",
-        upstream_commit="ml-switcheroo-v0.0.2",
-        upstream_version="0.0.2",
+        upstream_commit="ml-switcheroo-v0.0.6",
+        upstream_version="0.0.6",
         resolution_mode="static_spec",
         emit_in_envelope=True,
     ),
     "tikz": ProvenanceMetadata(
         source_type="python_dsl",
-        upstream_commit="ml-switcheroo-v0.0.2",
-        upstream_version="0.0.2",
+        upstream_commit="ml-switcheroo-v0.0.6",
+        upstream_version="0.0.6",
         resolution_mode="static_spec",
         emit_in_envelope=True,
     ),
     # Static specification versions
-    "wgsl": ProvenanceMetadata(source_type="wgsl_spec", upstream_version="draft-2024", resolution_mode="static_spec"),
-    "metal": ProvenanceMetadata(source_type="metal_spec", upstream_version="3.2", resolution_mode="static_spec"),
-    "wasm_simd": ProvenanceMetadata(source_type="wasm_spec", upstream_version="2.0", resolution_mode="static_spec"),
-    "wasm": ProvenanceMetadata(source_type="wasm_spec", upstream_version="2.0", resolution_mode="static_spec"),
+    "wgsl": ProvenanceMetadata(source_type="wgsl_spec", upstream_version="draft-2026", resolution_mode="static_spec"),
+    "metal": ProvenanceMetadata(source_type="metal_spec", upstream_version="4.1", resolution_mode="static_spec"),
+    "wasm_simd": ProvenanceMetadata(source_type="wasm_spec", upstream_version="3.0", resolution_mode="static_spec"),
+    "wasm": ProvenanceMetadata(source_type="wasm_spec", upstream_version="3.0", resolution_mode="static_spec"),
     "webgl": ProvenanceMetadata(source_type="webgl_spec", upstream_version="2.0", resolution_mode="static_spec"),
-    "cpp_runtime": ProvenanceMetadata(source_type="cpp_spec", upstream_version="17", resolution_mode="static_spec"),
-    "cpp": ProvenanceMetadata(source_type="cpp_spec", upstream_version="17", resolution_mode="static_spec"),
+    "cpp_runtime": ProvenanceMetadata(source_type="cpp_spec", upstream_version="23", resolution_mode="static_spec"),
+    "cpp": ProvenanceMetadata(source_type="cpp_spec", upstream_version="23", resolution_mode="static_spec"),
     "array_api": ProvenanceMetadata(
-        source_type="array_api_spec", upstream_version="2024.12", resolution_mode="static_spec"
+        source_type="array_api_spec", upstream_version="2025.12", resolution_mode="static_spec"
     ),
-    "nccl": ProvenanceMetadata(source_type="nccl_spec", upstream_version="2.21", resolution_mode="static_spec"),
-    "rccl": ProvenanceMetadata(source_type="nccl_spec", upstream_version="2.21", resolution_mode="static_spec"),
+    "nccl": ProvenanceMetadata(source_type="nccl_spec", upstream_version="2.32.7", resolution_mode="static_spec"),
+    "rccl": ProvenanceMetadata(source_type="nccl_spec", upstream_version="2.32.7", resolution_mode="static_spec"),
     "flash_attention": ProvenanceMetadata(
-        source_type="python_package", upstream_version="2.6.3", resolution_mode="static_spec"
+        source_type="python_package", upstream_version="2.8.3", resolution_mode="static_spec"
     ),
     "flash_attn": ProvenanceMetadata(
-        source_type="python_package", upstream_version="2.6.3", resolution_mode="static_spec"
+        source_type="python_package", upstream_version="2.8.3", resolution_mode="static_spec"
     ),
     # Live module version fallbacks
     "ir": ProvenanceMetadata(
-        upstream_version="0.0.9",
+        upstream_version="0.0.11",
         resolution_mode="live_module",
         live_module="ml_switcheroo_ir",
         dist_name="ml-switcheroo-ir",
     ),
     "ml_switcheroo_ir": ProvenanceMetadata(
-        upstream_version="0.0.9",
+        upstream_version="0.0.11",
         resolution_mode="live_module",
         live_module="ml_switcheroo_ir",
         dist_name="ml-switcheroo-ir",
     ),
     "scipy": ProvenanceMetadata(
-        upstream_version="1.13.1", resolution_mode="live_module", live_module="scipy", dist_name="scipy"
+        upstream_version="1.18.1", resolution_mode="live_module", live_module="scipy", dist_name="scipy"
     ),
     "torchvision": ProvenanceMetadata(
-        upstream_version="0.23.0", resolution_mode="live_module", live_module="torchvision", dist_name="torchvision"
+        upstream_version="0.29.2", resolution_mode="live_module", live_module="torchvision", dist_name="torchvision"
     ),
     "torchaudio": ProvenanceMetadata(
-        upstream_version="2.8.0", resolution_mode="live_module", live_module="torchaudio", dist_name="torchaudio"
+        upstream_version="2.11.1", resolution_mode="live_module", live_module="torchaudio", dist_name="torchaudio"
     ),
     "safetensors": ProvenanceMetadata(
-        upstream_version="0.7.0", resolution_mode="live_module", live_module="safetensors", dist_name="safetensors"
+        upstream_version="0.8.0", resolution_mode="live_module", live_module="safetensors", dist_name="safetensors"
     ),
     "aten": ProvenanceMetadata(
-        upstream_version="2.8.0", resolution_mode="live_module", live_module="torch", dist_name="torch"
+        upstream_version="2.16.0", resolution_mode="live_module", live_module="torch", dist_name="torch"
     ),
     "numba": ProvenanceMetadata(
-        upstream_version="0.60.0", resolution_mode="live_module", live_module="numba", dist_name="numba"
+        upstream_version="0.68.1", resolution_mode="live_module", live_module="numba", dist_name="numba"
     ),
     "sparse": ProvenanceMetadata(
-        upstream_version="0.15.4", resolution_mode="live_module", live_module="sparse", dist_name="sparse"
+        upstream_version="0.19.3", resolution_mode="live_module", live_module="sparse", dist_name="sparse"
     ),
-    "dpnp": ProvenanceMetadata(upstream_version="0.15.0", resolution_mode="live_module", live_module="dpnp"),
-    "awkward": ProvenanceMetadata(upstream_version="2.6.8", resolution_mode="live_module", live_module="awkward"),
+    "dpnp": ProvenanceMetadata(upstream_version="0.21.0", resolution_mode="live_module", live_module="dpnp"),
+    "awkward": ProvenanceMetadata(upstream_version="2.15.1", resolution_mode="live_module", live_module="awkward"),
     "pyarrow_compute": ProvenanceMetadata(
-        upstream_version="17.0.0", resolution_mode="live_module", live_module="pyarrow"
+        upstream_version="26.0.1", resolution_mode="live_module", live_module="pyarrow"
     ),
     "bohrium": ProvenanceMetadata(upstream_version="0.13.0", resolution_mode="live_module", live_module="bohrium"),
     "onnx": ProvenanceMetadata(
-        upstream_version="1.17.0", resolution_mode="live_module", live_module="onnx", dist_name="onnx"
+        upstream_version="1.23.2", resolution_mode="live_module", live_module="onnx", dist_name="onnx"
     ),
     "onnx_spec": ProvenanceMetadata(
-        upstream_version="1.17.0", resolution_mode="live_module", live_module="onnx", dist_name="onnx"
+        upstream_version="1.23.2", resolution_mode="live_module", live_module="onnx", dist_name="onnx"
     ),
     # Package distribution aliases and Griffe static fallbacks
     "flax_nnx": ProvenanceMetadata(resolution_mode="pkg_alias", dist_name="flax"),
@@ -489,43 +489,43 @@ FRAMEWORK_PROVENANCE_METADATA: dict[str, ProvenanceMetadata] = {
     "pax": ProvenanceMetadata(resolution_mode="pkg_alias", dist_name="paxml"),
     "huggingface": ProvenanceMetadata(resolution_mode="pkg_alias", dist_name="transformers"),
     "chex": ProvenanceMetadata(
-        upstream_version="0.1.87",
+        upstream_version="0.1.92",
         resolution_mode="pkg_alias",
         dist_name="chex",
         griffe_fallback_module="chex",
     ),
     "grain": ProvenanceMetadata(
-        upstream_version="0.2.2",
+        upstream_version="0.2.19",
         resolution_mode="pkg_alias",
         dist_name="grain",
         griffe_fallback_module="grain",
     ),
     "pygrain": ProvenanceMetadata(
-        upstream_version="0.2.2",
+        upstream_version="0.2.19",
         resolution_mode="pkg_alias",
         dist_name="grain",
         griffe_fallback_module="grain",
     ),
     "optax": ProvenanceMetadata(
-        upstream_version="0.2.3",
+        upstream_version="0.2.9",
         resolution_mode="pkg_alias",
         dist_name="optax",
         griffe_fallback_module="optax",
     ),
     "orbax": ProvenanceMetadata(
-        upstream_version="0.6.4",
+        upstream_version="0.12.13",
         resolution_mode="pkg_alias",
         dist_name="orbax-checkpoint",
         griffe_fallback_module="orbax.checkpoint",
     ),
     "orbax_checkpoint": ProvenanceMetadata(
-        upstream_version="0.6.4",
+        upstream_version="0.12.13",
         resolution_mode="pkg_alias",
         dist_name="orbax-checkpoint",
         griffe_fallback_module="orbax.checkpoint",
     ),
     "orbax-checkpoint": ProvenanceMetadata(
-        upstream_version="0.6.4",
+        upstream_version="0.12.13",
         resolution_mode="pkg_alias",
         dist_name="orbax-checkpoint",
         griffe_fallback_module="orbax.checkpoint",

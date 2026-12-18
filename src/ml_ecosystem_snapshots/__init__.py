@@ -7,7 +7,7 @@ API snapshots.
 
 from __future__ import annotations
 
-__version__ = "0.0.9"
+__version__ = "0.0.10"
 
 try:
     from ml_ecosystem_snapshots.api import (

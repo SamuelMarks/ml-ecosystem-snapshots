@@ -38,6 +38,7 @@ IR_EXPORTED_SYMBOLS: tuple[str, ...] = (
     "ACYCLIC_CSE_PASS",
     "ACYCLIC_DCE_PASS",
     "ACYCLIC_SHAPE_CONSTANT_PROP_PASS",
+    "ALLOWED_STRUCTURAL_BOUNDARY_ATTRS",
     "ALL_DIALECT_CATALOG_WITNESSES",
     "ARRAY_API_REGISTRY",
     "ATEN_REGISTRY",
@@ -53,7 +54,9 @@ IR_EXPORTED_SYMBOLS: tuple[str, ...] = (
     "BoundedLattice",
     "CANONICAL_OPTIMIZE_PIPELINE",
     "CHEX_REGISTRY",
+    "COMMON_FRONTEND_TO_ONNX_OP_ALIASES",
     "CSE_PASS",
+    "CanonicalOpFamily",
     "Codec",
     "CodecError",
     "CompilerBackend",
@@ -61,8 +64,11 @@ IR_EXPORTED_SYMBOLS: tuple[str, ...] = (
     "CyclicGraphError",
     "DCE_PASS",
     "DEFAULT_SHAPE_RULE_REGISTRY",
+    "DTYPE_TRANSFER_REGISTRY",
     "DType",
     "DTypeLikeProtocol",
+    "DTypeTransferContext",
+    "DTypeTransferFn",
     "DependencyConfig",
     "DeviceLikeProtocol",
     "DiagnosticSeverity",
@@ -152,6 +158,7 @@ IR_EXPORTED_SYMBOLS: tuple[str, ...] = (
     "Ring",
     "SHAPE_CONSTANT_PROP_PASS",
     "SHAPE_RULE_REGISTRY_MONOID",
+    "STRUCTURAL_BOUNDARY_DOMAINS",
     "SchedulePhaseConfig",
     "SchemaValidPhase",
     "SchemaValidationBatchError",
@@ -194,6 +201,8 @@ IR_EXPORTED_SYMBOLS: tuple[str, ...] = (
     "ZeroTangent",
     "broadcast_dimension",
     "broadcast_shapes",
+    "canonical_family_domain",
+    "canonicalize_common_op_alias",
     "collect_unit_validations_ne",
     "compose_acyclic_passes",
     "compose_passes",
@@ -216,9 +225,14 @@ IR_EXPORTED_SYMBOLS: tuple[str, ...] = (
     "get_json_schema",
     "graph_from_dict_result",
     "graph_from_json_result",
+    "infer_op_output_dtype",
+    "infer_op_output_dtype_result",
+    "infer_op_output_shape",
+    "infer_op_output_shape_result",
     "invalid_one",
     "is_dynamic_dimension",
     "is_non_bool_int",
+    "is_structural_boundary_op",
     "is_symbolic_dimension",
     "lift_acyclic_pass",
     "matmul_shape",
@@ -238,6 +252,7 @@ IR_EXPORTED_SYMBOLS: tuple[str, ...] = (
     "prove_grounded",
     "prove_schema_valid",
     "prove_sharding_valid",
+    "resolve_canonical_op_domain",
     "rewrite_logical_graph_bottom_up",
     "thaw_graph",
     "to_boundary_exception",
@@ -251,7 +266,7 @@ IR_EXPORTED_SYMBOLS: tuple[str, ...] = (
 )
 
 _NON_SIGNATURE_TYPES: frozenset[str] = frozenset(
-    {"DType", "DiagnosticSeverity", "IdentifierKind", "Ordering", "CyclicGraphError"}
+    {"CanonicalOpFamily", "DType", "DiagnosticSeverity", "IdentifierKind", "Ordering", "CyclicGraphError"}
 )
 _INITIAL_IR_MEMBERS: dict[str, LivePythonTarget] = get_member_dict(ir)
 

@@ -177,7 +177,7 @@ def collect_api(category: SemanticTier, include_nonpublic: bool = False) -> list
         empty_return_type="None",
         provenance_fn=lambda op: {
             "source_type": "wgsl_spec",
-            "upstream_version": "draft-2024",
+            "upstream_version": "draft-2026",
             "domain": op.domain or "wgsl",
         },
         default_doc_fn=lambda op_name: f"WebGPU WGSL {op_name} operation.",

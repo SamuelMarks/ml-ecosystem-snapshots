@@ -59,6 +59,8 @@ def _load_snapshot_items(path: str) -> list[dict[str, JsonValue]]:
             return items
         if "operations" in data and isinstance(data["operations"], list):
             return [it for it in data["operations"] if isinstance(it, dict)]
+        if "instructions" in data and isinstance(data["instructions"], list):
+            return [it for it in data["instructions"] if isinstance(it, dict)]
         if "ops" in data and isinstance(data["ops"], list):
             return [it for it in data["ops"] if isinstance(it, dict)]
     if isinstance(data, list):

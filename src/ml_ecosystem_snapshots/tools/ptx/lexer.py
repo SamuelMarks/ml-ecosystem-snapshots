@@ -9,7 +9,7 @@ from ml_switcheroo_ir.typeclasses.outcome import value_or
 
 from ml_ecosystem_snapshots.network_env import fetch_url
 
-LLVM_NVPTX_BASE_URL = "https://raw.githubusercontent.com/llvm/llvm-project/main/llvm/lib/Target/NVPTX"
+LLVM_NVPTX_BASE_URL = "https://raw.githubusercontent.com/llvm/llvm-project/llvmorg-23.1.8/llvm/lib/Target/NVPTX"
 NVPTX_TD_FILES = [
     "NVPTXInstrInfo.td",
     "NVPTXIntrinsics.td",

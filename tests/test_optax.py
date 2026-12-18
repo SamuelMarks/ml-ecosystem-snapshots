@@ -38,7 +38,7 @@ def test_optax_docstring_parser_and_version_fallback() -> None:
             return_value=None,
         ),
     ):
-        assert get_pkg_version("optax") == "0.2.3"
+        assert get_pkg_version("optax") == "0.2.9"
 
 
 def test_get_optax_griffe_module_and_hydrate_aliases(

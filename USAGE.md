@@ -14,7 +14,7 @@
 6. [Hardware ISA, Compiler IR & Domain CLI Verification](#6-hardware-isa-compiler-ir--domain-cli-verification)
 7. [Anti-Hallucination Grounding SDK (Python)](#7-anti-hallucination-grounding-sdk-python)
 8. [Model Context Protocol (MCP) Server](#8-model-context-protocol-mcp-server)
-9. [Pure Functional SDK: Outcomes, Typeclasses & Phantom Proofs](#9-pure-functional-sdk-outcomes-typeclasses--phantom-proofs)
+9. [Pure Functional SDK: Closed Error ADTs, `NonEmpty` Validation & Cumulative `ProvenSnapshot`](#9-pure-functional-sdk-closed-error-adts-nonempty-validation--cumulative-provensnapshot)
 
 ---
 
@@ -93,7 +93,7 @@ python -m ml_ecosystem_snapshots.tools.build_stablehlo_snapshot
 ## 2. Offline Snapshots & Cache Management
 
 `ml-ecosystem-snapshots` resolves snapshot references across a multi-tier search cascade:
-1. Exact file paths or `.json` suffix (`./snapshots/torch_v2.4.0.json`)
+1. Exact file paths or `.json` suffix (`./snapshots/torch_v2.16.0.json`)
 2. Custom paths defined in `$ML_SNAPSHOTS_PATH`
 3. Package-bundled offline snapshots (`src/ml_ecosystem_snapshots/snapshots/` and `frameworks/`)
 4. Project root `snapshots/`
@@ -114,10 +114,10 @@ Fetch official pre-compiled snapshot releases from GitHub into your local cache:
 
 ```bash
 # Pull a specific framework and version
-ml_ecosystem_snapshots pull torch@2.4.0
+ml_ecosystem_snapshots pull torch@2.16.0
 
 # Pull JAX snapshot
-ml_ecosystem_snapshots pull jax@0.4.30
+ml_ecosystem_snapshots pull jax@0.12.1
 
 # Download all canonical pre-compiled snapshot assets
 ml_ecosystem_snapshots download-all
@@ -185,14 +185,14 @@ Missing APIs (2):
 
 ### Checking an Entire Package Tree
 
-Test an independent project like `onnx9000-jax`:
+Test an independent project like `zero-jax`:
 
 ```bash
 ml_ecosystem_snapshots check \
     jax \
-    ~/repos/ml-switcheroo/onnx9000/packages/python/onnx9000-jax \
+    ~/repos/zero-jax/src/zero_jax \
     --reference-prefix jax \
-    --target-prefix onnx9000.jax
+    --target-prefix zero_jax
 ```
 
 ---
@@ -204,7 +204,7 @@ The `diff` subcommand compares two snapshots, identifying additions, removals, p
 ### Generating a Terminal Summary
 
 ```bash
-ml_ecosystem_snapshots diff ./snapshots/torch_v2.3.0.json ./snapshots/torch_v2.4.0.json
+ml_ecosystem_snapshots diff ./snapshots/torch_v2.15.0.json ./snapshots/torch_v2.16.0.json
 ```
 
 **Output:**
@@ -223,7 +223,7 @@ SIGNATURE CHANGED: 5
 Use `--changelog` to emit release notes with breaking vs. non-breaking classification:
 
 ```bash
-ml_ecosystem_snapshots diff ./snapshots/jax_v0.4.30.json ./snapshots/jax_v0.4.31.json --changelog
+ml_ecosystem_snapshots diff ./snapshots/jax_v0.12.0.json ./snapshots/jax_v0.12.1.json --changelog
 ```
 
 **Example Output:**
@@ -518,7 +518,7 @@ ml_ecosystem_snapshots mcp
 }
 ```
 
-**Response:**
+**Response (abbreviated):**
 ```json
 {
   "jsonrpc": "2.0",
@@ -527,7 +527,7 @@ ml_ecosystem_snapshots mcp
     "content": [
       {
         "type": "text",
-        "text": "{\n  \"api_path\": \"torch.nn.functional.linear\",\n  \"kind\": \"function\",\n  \"params\": [\n    {\"name\": \"input\", \"kind\": \"POSITIONAL_OR_KEYWORD\", \"annotation\": \"Tensor\"},\n    {\"name\": \"weight\", \"kind\": \"POSITIONAL_OR_KEYWORD\", \"annotation\": \"Tensor\"},\n    {\"name\": \"bias\", \"kind\": \"POSITIONAL_OR_KEYWORD\", \"annotation\": \"Optional[Tensor]\", \"default\": \"None\"}\n  ],\n  \"returns_type\": \"Tensor\"\n}"
+        "text": "{\n  \"api_path\": \"torch.nn.functional.linear\",\n  \"kind\": \"function\",\n  \"params\": [\n    {\"name\": \"input\", \"kind\": \"POSITIONAL_OR_KEYWORD\", \"is_mandatory\": true},\n    {\"name\": \"weight\", \"kind\": \"POSITIONAL_OR_KEYWORD\", \"is_mandatory\": true},\n    {\"name\": \"bias\", \"kind\": \"POSITIONAL_OR_KEYWORD\", \"default\": \"None\", \"is_mandatory\": false}\n  ],\n  \"returns_type\": \"Tensor\",\n  \"is_c_extension\": true,\n  \"signature_completeness\": \"heuristic\"\n}"
       }
     ]
   }
@@ -663,7 +663,7 @@ from ml_ecosystem_snapshots import (
 )
 from ml_ecosystem_snapshots.serialization import hydrate_ghost_refs
 
-# 1. Total extraction (ir_v0.0.9.json) + JSON Codec round-trip
+# 1. Total extraction (ir_v0.0.11.json) + JSON Codec round-trip
 res = extract_snapshot("ir")
 if isinstance(res, Ok):
     proven_env = res.value
