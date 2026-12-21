@@ -11,13 +11,13 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 import typing_extensions
-from ml_switcheroo_ir.errors import (
+from ml_switcheroo_types.errors import (
     IR_DOMAIN_ERROR_EQ,
     IR_DOMAIN_ERROR_PRETTY,
     IrDomainError,
 )
-from ml_switcheroo_ir.typeclasses import Pretty
-from ml_switcheroo_ir.typeclasses.algebra import (
+from ml_switcheroo_types.typeclasses import Pretty
+from ml_switcheroo_types.typeclasses.algebra import (
     STR_EQ,
     Eq,
     NonEmpty,

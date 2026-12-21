@@ -9,7 +9,7 @@ from unittest.mock import patch
 
 import pytest
 import pytest_mock
-from ml_switcheroo_ir.schema.ghost import GhostRef
+from ml_switcheroo_types.ghost import GhostRef
 
 from ml_ecosystem_snapshots.introspection.ast_kwargs import (
     extract_accepted_kwargs_from_ast,
@@ -494,7 +494,7 @@ def test_ghost_inspector_c_ext_overload_infer_exception(
     Returns:
         None.
     """
-    from ml_switcheroo_ir.typeclasses.outcome import Ok
+    from ml_switcheroo_types.typeclasses.outcome import Ok
 
     from ml_ecosystem_snapshots.c_extension_sig import (
         CExtensionSignature,

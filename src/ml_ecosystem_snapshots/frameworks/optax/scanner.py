@@ -7,7 +7,7 @@ import logging
 import types
 import typing
 
-from ml_switcheroo_ir.schema.ghost import GhostRef, SemanticTier
+from ml_switcheroo_types.ghost import GhostRef, SemanticTier
 
 import ml_ecosystem_snapshots.frameworks.optax as _optax_pkg
 from ml_ecosystem_snapshots.frameworks._base import (

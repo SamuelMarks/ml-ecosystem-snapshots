@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import typing
 
-from ml_switcheroo_ir.schema.ghost import ExtendedGhostParam, ExtendedGhostRef
+from ml_switcheroo_types.ghost import ExtendedGhostParam, ExtendedGhostRef
 
 from ml_ecosystem_snapshots.frameworks._base import (
     CanonicalPythonOpSpec,

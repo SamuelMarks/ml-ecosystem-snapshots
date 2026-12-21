@@ -5,9 +5,13 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-from ml_switcheroo_ir.graph import LogicalEdge, LogicalGraph, LogicalNode
-from ml_switcheroo_ir.proofs import GroundedPhase, ProvenGraph, prove_acyclic_sorted
-from ml_switcheroo_ir.schema.ghost import (
+from _mock_graph import MockEdge, MockGraphNode, make_mock_proven_graph
+from ml_switcheroo_types.diagnostics import (
+    DiagnosticSeverity,
+    GroundingDiagnostic,
+    GroundingReport,
+)
+from ml_switcheroo_types.ghost import (
     ExtendedGhostParam,
     ExtendedGhostRef,
     GhostParam,
@@ -15,9 +19,11 @@ from ml_switcheroo_ir.schema.ghost import (
     ParameterKind,
     SnapshotEnvelope,
 )
-from ml_switcheroo_ir.typeclasses.algebra import NonEmpty
-from ml_switcheroo_ir.typeclasses.outcome import Err, Invalid, Ok, Valid
-from ml_switcheroo_ir.types import DType, TensorShape, TensorSpec
+from ml_switcheroo_types.phases import GroundedPhase
+from ml_switcheroo_types.protocols import ProvenGraphLikeProtocol
+from ml_switcheroo_types.typeclasses.algebra import NonEmpty
+from ml_switcheroo_types.typeclasses.outcome import Err, Invalid, Ok, Valid
+from ml_switcheroo_types.types import DType, TensorShape, TensorSpec
 
 from ml_ecosystem_snapshots.compliance import audit_module_sources
 from ml_ecosystem_snapshots.errors import (
@@ -292,20 +298,18 @@ def test_cumulative_certification_pipeline_and_covariance(tmp_path: Path) -> Non
     assert isinstance(src_audit, Valid)
     assert src_audit.value.score_percentage == 100.0
 
-    graph = LogicalGraph(
+    acyclic_graph = make_mock_proven_graph(
         name="relu_net",
         nodes=[
-            LogicalNode(id="in0", op_type="Input"),
-            LogicalNode(id="r0", op_type="torch.relu", domain="torch"),
+            MockGraphNode(id="in0", op_type="Input"),
+            MockGraphNode(id="r0", op_type="torch.relu", domain="torch"),
         ],
-        edges=[LogicalEdge(source="in0", target="r0")],
+        edges=[MockEdge(source="in0", target="r0")],
         input_specs={"in0": TensorSpec(shape=TensorShape([4, 8]), dtype=DType.float32)},
     )
-    acyclic_res = prove_acyclic_sorted(graph)
-    assert isinstance(acyclic_res, Ok)
-    grounded_val = ground_proven_graph(acyclic_res.value, certified)
+    grounded_val = ground_proven_graph(acyclic_graph, certified)
     assert isinstance(grounded_val, Valid)
-    grounded_graph: ProvenGraph[GroundedPhase] = grounded_val.value
+    grounded_graph: ProvenGraphLikeProtocol[GroundedPhase] = grounded_val.value
     assert len(grounded_graph.ordered_node_ids) == 2
 
 
@@ -906,12 +910,6 @@ def test_compliance_and_grounding_remaining_branches(monkeypatch: pytest.MonkeyP
         type: str = "cpu"
         index: int | None = 0
 
-    from ml_switcheroo_ir.validation.grounding import (
-        DiagnosticSeverity,
-        GroundingDiagnostic,
-        GroundingReport,
-    )
-
     assert coerce_ir_attribute_to_json(_AttrModel()) == {"k": 7}
     assert coerce_ir_attribute_to_json((1, "two")) == [1, "two"]
     assert coerce_ir_attribute_to_json(_CustomDevice()) is not None
@@ -920,16 +918,16 @@ def test_compliance_and_grounding_remaining_branches(monkeypatch: pytest.MonkeyP
     ).api_exists
 
     # Grounding graph with excess outputs, scalar TensorShape([]), and non-ERROR diagnostic filtering
-    edge_case_graph = LogicalGraph(
+    pg_edge = make_mock_proven_graph(
         name="edge_cases",
         nodes=[
-            LogicalNode(
+            MockGraphNode(
                 id="p0",
                 op_type="Input",
                 outputs=["v_first", "v_extra"],
                 output_specs=[TensorSpec(shape=TensorShape([]), dtype=DType.float32)],
             ),
-            LogicalNode(
+            MockGraphNode(
                 id="r0",
                 op_type="torch.nn.functional.relu",
                 domain="torch",
@@ -937,9 +935,7 @@ def test_compliance_and_grounding_remaining_branches(monkeypatch: pytest.MonkeyP
             ),
         ],
     )
-    pg_edge = prove_acyclic_sorted(edge_case_graph)
-    assert isinstance(pg_edge, Ok)
-    assert isinstance(ground_proven_graph(pg_edge.value, hyd_snap), Valid)
+    assert isinstance(ground_proven_graph(pg_edge, hyd_snap), Valid)
 
     warn_report = GroundingReport(
         is_grounded=True,
@@ -955,7 +951,7 @@ def test_compliance_and_grounding_remaining_branches(monkeypatch: pytest.MonkeyP
     )
     with monkeypatch.context() as mp:
         mp.setattr("ml_ecosystem_snapshots.grounding.python_fw.validate_python_call", lambda *_a, **_kw: warn_report)
-        assert isinstance(ground_proven_graph(pg_edge.value, hyd_snap), Valid)
+        assert isinstance(ground_proven_graph(pg_edge, hyd_snap), Valid)
 
 
 def test_live_inspector_mro_and_capture_cli_err(

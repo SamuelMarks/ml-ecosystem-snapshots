@@ -5,9 +5,9 @@ from __future__ import annotations
 import math
 import typing
 
-from ml_switcheroo_ir.identifiers import NonBoolInt, PositiveInt
-from ml_switcheroo_ir.typeclasses.outcome import Err, Ok, Result
-from ml_switcheroo_ir.types import normalize_dtype as _ir_normalize_dtype
+from ml_switcheroo_types.identifiers import NonBoolInt, PositiveInt
+from ml_switcheroo_types.typeclasses.outcome import Err, Ok, Result
+from ml_switcheroo_types.types import normalize_dtype as _ir_normalize_dtype
 
 DTYPE_BITWIDTHS: dict[str, int] = {
     "float64": 64,
@@ -38,6 +38,7 @@ DTYPE_BITWIDTHS: dict[str, int] = {
     "uint4": 4,
     "qint4": 4,
     "int2": 2,
+    "uint2": 2,
     "string": 64,
     "object": 64,
 }

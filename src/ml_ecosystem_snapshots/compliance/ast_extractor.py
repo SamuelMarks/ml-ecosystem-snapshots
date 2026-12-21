@@ -9,19 +9,18 @@ import typing
 from pathlib import Path
 
 import griffe
-from ml_switcheroo_ir.compliance import (
+from ml_switcheroo_types.diagnostics import (
     FILE_COMPLIANCE_MONOID,
     FileComplianceResult,
-    get_dialect_ops,
 )
-from ml_switcheroo_ir.schema.ghost import (
+from ml_switcheroo_types.ghost import (
     GhostOverload,
     GhostParam,
     GhostPythonRef,
     GhostRef,
     ParameterKind,
 )
-from ml_switcheroo_ir.typeclasses.outcome import Err, Ok, Result
+from ml_switcheroo_types.typeclasses.outcome import Err, Ok, Result
 
 from ml_ecosystem_snapshots.compliance.models import NamespaceAlignmentRule
 from ml_ecosystem_snapshots.errors import (
@@ -285,7 +284,7 @@ def _is_overload_decorated(func_node: ast.FunctionDef | ast.AsyncFunctionDef) ->
 
 
 def analyze_source_ir_fw_compliance(tree: ast.Module, module_key: str) -> FileComplianceResult:
-    """Analyze an in-memory `ast.Module` purely via `ml_switcheroo_ir.compliance` `FILE_COMPLIANCE_MONOID`.
+    """Analyze an in-memory `ast.Module` purely via `ml_switcheroo_types.diagnostics` `FILE_COMPLIANCE_MONOID`.
 
     Args:
         tree: Parsed Python `ast.Module`.
@@ -294,9 +293,11 @@ def analyze_source_ir_fw_compliance(tree: ast.Module, module_key: str) -> FileCo
     Returns:
         `FileComplianceResult` capturing IR, FrameworkAdapter, and dialect op coverage.
     """
+    from ml_ecosystem_snapshots.frameworks.onnx_spec import load_onnx_ops
+
     del module_key
     per_class_results: list[FileComplianceResult] = []
-    known_dialect_ops = get_dialect_ops()
+    known_dialect_ops: set[str] = {spec.name for spec in load_onnx_ops()}
     found_ops: set[str] = {
         ast_node.value
         for ast_node in ast.walk(tree)

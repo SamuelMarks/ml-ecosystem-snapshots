@@ -1,0 +1,6 @@
+operation: Nanosleep
+variants:
+  nvidia_sass:
+    api: NANOSLEEP
+    args: {}
+std_args: []

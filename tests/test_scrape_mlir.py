@@ -674,7 +674,7 @@ def test_scrape_mlir_main_entrypoint(mocker: pytest_mock.MockerFixture) -> None:
     import importlib.util
     import runpy
 
-    from ml_switcheroo_ir.typeclasses.outcome import Ok
+    from ml_switcheroo_types.typeclasses.outcome import Ok
 
     spec = importlib.util.find_spec("ml_ecosystem_snapshots.tools.scrape_mlir")
     assert spec is not None and spec.origin is not None

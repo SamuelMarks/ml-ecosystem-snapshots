@@ -1,0 +1,6 @@
+operation: Frnd
+variants:
+  nvidia_sass:
+    api: FRND
+    args: {}
+std_args: []

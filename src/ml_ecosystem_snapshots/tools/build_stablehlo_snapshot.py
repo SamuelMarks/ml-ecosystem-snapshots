@@ -51,7 +51,7 @@ def _resolve_stablehlo_content(
     if source_content is not None:
         return source_content
 
-    from ml_switcheroo_ir.typeclasses.outcome import Ok
+    from ml_switcheroo_types.typeclasses.outcome import Ok
 
     from ml_ecosystem_snapshots.errors import OfflineNetworkFault
     from ml_ecosystem_snapshots.exceptions import SnapshotError

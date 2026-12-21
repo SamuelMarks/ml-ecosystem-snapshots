@@ -1,0 +1,7 @@
+operation: VAlignbyteB32
+variants:
+  rdna:
+    api: v_alignbyte_b32
+    description: Auto-mapped instruction V_ALIGNBYTE_B32
+    args: {}
+std_args: []

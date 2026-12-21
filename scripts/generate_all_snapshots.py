@@ -83,7 +83,7 @@ all_frameworks = [
 
 def main() -> None:
     """Generate and save API snapshots for supported ML frameworks."""
-    from ml_switcheroo_ir.typeclasses.outcome import Err, Ok
+    from ml_switcheroo_types.typeclasses.outcome import Err, Ok
 
     from ml_ecosystem_snapshots.errors import format_snapshot_error
 

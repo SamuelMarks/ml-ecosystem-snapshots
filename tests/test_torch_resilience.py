@@ -9,7 +9,7 @@ import warnings
 
 import pytest
 import pytest_mock
-from ml_switcheroo_ir.schema.ghost import SemanticTier
+from ml_switcheroo_types.ghost import SemanticTier
 
 from ml_ecosystem_snapshots.frameworks import torch as torch_fw
 from ml_ecosystem_snapshots.models import GhostPythonRef

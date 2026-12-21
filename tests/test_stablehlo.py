@@ -9,7 +9,7 @@ from unittest import mock
 
 import pytest
 import pytest_mock
-from ml_switcheroo_ir.schema.ghost import SemanticTier
+from ml_switcheroo_types.ghost import SemanticTier
 
 from ml_ecosystem_snapshots.frameworks import stablehlo as stablehlo_fw
 from ml_ecosystem_snapshots.models import GhostMlirRef
@@ -677,7 +677,7 @@ def test_validate_stablehlo_op_attributes() -> None:
 
 def test_canonical_stablehlo_records_ir_compatibility() -> None:
     """Verify _get_canonical_stablehlo_records is directly consumable by ml_switcheroo_ir.schema.stablehlo."""
-    from ml_switcheroo_ir.schema.stablehlo import parse_stablehlo_exhaustive_operations
+    from ml_switcheroo_types.op_schema import parse_stablehlo_exhaustive_operations
 
     records = stablehlo_fw._get_canonical_stablehlo_records()
     parsed = parse_stablehlo_exhaustive_operations(records)

@@ -6,7 +6,7 @@ import os
 from pathlib import Path
 from unittest.mock import patch
 
-from ml_switcheroo_ir.typeclasses.outcome import Err, Ok
+from ml_switcheroo_types.typeclasses.outcome import Err, Ok
 
 from ml_ecosystem_snapshots.cli import resolve_snapshot_path
 from ml_ecosystem_snapshots.errors import SnapshotNotFoundFault

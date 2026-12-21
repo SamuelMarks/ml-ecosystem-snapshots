@@ -7,7 +7,7 @@ from pathlib import Path
 from unittest import mock
 
 import pytest
-from ml_switcheroo_ir.schema.ghost import GhostParam, GhostRef, SemanticTier
+from ml_switcheroo_types.ghost import GhostParam, GhostRef, SemanticTier
 
 from ml_ecosystem_snapshots.frameworks import nvidia_sass
 

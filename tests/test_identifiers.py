@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from ml_switcheroo_ir.typeclasses.algebra import Ordering
-from ml_switcheroo_ir.typeclasses.outcome import Err, Ok
+from ml_switcheroo_types.typeclasses.algebra import Ordering
+from ml_switcheroo_types.typeclasses.outcome import Err, Ok
 
 from ml_ecosystem_snapshots.errors import IdentifierValidationFault, format_snapshot_error
 from ml_ecosystem_snapshots.identifiers import (

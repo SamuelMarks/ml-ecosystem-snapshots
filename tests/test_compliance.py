@@ -6,7 +6,7 @@ import os
 from pathlib import Path
 
 import griffe
-from ml_switcheroo_ir.typeclasses.outcome import Err
+from ml_switcheroo_types.typeclasses.outcome import Err
 
 from ml_ecosystem_snapshots.compliance import (
     align_namespace,
@@ -156,7 +156,7 @@ def test_score_compliance_empty() -> None:
 
 def test_score_compliance_matches() -> None:
     """Test compliance scoring with matches and missing."""
-    from ml_switcheroo_ir.schema.ghost import GhostParam, GhostRef, ParameterKind
+    from ml_switcheroo_types.ghost import GhostParam, GhostRef, ParameterKind
 
     ref_snap: dict[str, JsonValue] = {
         "categories": {
@@ -216,7 +216,7 @@ def test_score_compliance_matches() -> None:
 
 def test_score_compliance_mismatch() -> None:
     """Test compliance scoring with mismatch and varargs fallback."""
-    from ml_switcheroo_ir.schema.ghost import GhostParam, GhostRef, ParameterKind
+    from ml_switcheroo_types.ghost import GhostParam, GhostRef, ParameterKind
 
     ref_snap: dict[str, JsonValue] = {
         "categories": {
@@ -317,7 +317,7 @@ def test_extract_target_refs_aliases(tmp_path: Path) -> None:
     Args:
         tmp_path: Temporary directory path fixture.
     """
-    from ml_switcheroo_ir.schema.ghost import GhostRef
+    from ml_switcheroo_types.ghost import GhostRef
 
     ref_snap: dict[str, JsonValue] = {
         "categories": {
@@ -602,12 +602,12 @@ def test_map_target_to_reference_path_extra() -> None:
 
 def test_audit_module_sources_pure_monoid_and_ast_branches() -> None:
     """Verify pure `audit_module_sources` AST extraction, `FILE_COMPLIANCE_MONOID` folding, and error accumulation."""
-    from ml_switcheroo_ir.schema.ghost import (
+    from ml_switcheroo_types.ghost import (
         ExtendedGhostParam,
         ParameterKind,
         SnapshotEnvelope,
     )
-    from ml_switcheroo_ir.typeclasses.outcome import Invalid, Valid
+    from ml_switcheroo_types.typeclasses.outcome import Invalid, Valid
 
     from ml_ecosystem_snapshots.compliance import (
         audit_module_sources,

@@ -11,7 +11,7 @@ from unittest.mock import patch
 
 import pytest
 import pytest_mock
-from ml_switcheroo_ir.schema.ghost import (
+from ml_switcheroo_types.ghost import (
     GhostParam,
     GhostRef,
     ParameterKind,

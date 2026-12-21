@@ -12,13 +12,13 @@ from __future__ import annotations
 import json
 import typing
 
-from ml_switcheroo_ir.compliance import (
+from ml_switcheroo_types.diagnostics import (
     FILE_COMPLIANCE_MONOID as FILE_COMPLIANCE_MONOID,
 )
-from ml_switcheroo_ir.compliance import (
+from ml_switcheroo_types.diagnostics import (
     FileComplianceResult as FileComplianceResult,
 )
-from ml_switcheroo_ir.schema.ghost import (
+from ml_switcheroo_types.ghost import (
     ExtendedGhostParam,
     ExtendedGhostRef,
     GhostInstructionRef,
@@ -30,166 +30,166 @@ from ml_switcheroo_ir.schema.ghost import (
     GhostRef,
     SnapshotEnvelope,
 )
-from ml_switcheroo_ir.typeclasses import (
+from ml_switcheroo_types.typeclasses import (
     BOOL_ALL_MONOID as BOOL_ALL_MONOID,
 )
-from ml_switcheroo_ir.typeclasses import (
+from ml_switcheroo_types.typeclasses import (
     BOOL_ANY_MONOID as BOOL_ANY_MONOID,
 )
-from ml_switcheroo_ir.typeclasses import (
+from ml_switcheroo_types.typeclasses import (
     INT_SUM_MONOID as INT_SUM_MONOID,
 )
-from ml_switcheroo_ir.typeclasses import (
+from ml_switcheroo_types.typeclasses import (
     BoundedLattice as BoundedLattice,
 )
-from ml_switcheroo_ir.typeclasses import (
+from ml_switcheroo_types.typeclasses import (
     Codec as Codec,
 )
-from ml_switcheroo_ir.typeclasses import (
+from ml_switcheroo_types.typeclasses import (
     CodecError as CodecError,
 )
-from ml_switcheroo_ir.typeclasses import (
+from ml_switcheroo_types.typeclasses import (
     Endo as Endo,
 )
-from ml_switcheroo_ir.typeclasses import (
+from ml_switcheroo_types.typeclasses import (
     EndoRewrite as EndoRewrite,
 )
-from ml_switcheroo_ir.typeclasses import (
+from ml_switcheroo_types.typeclasses import (
     Eq as Eq,
 )
-from ml_switcheroo_ir.typeclasses import (
+from ml_switcheroo_types.typeclasses import (
     Err as Err,
 )
-from ml_switcheroo_ir.typeclasses import (
+from ml_switcheroo_types.typeclasses import (
     HashableWitness as HashableWitness,
 )
-from ml_switcheroo_ir.typeclasses import (
+from ml_switcheroo_types.typeclasses import (
     Invalid as Invalid,
 )
-from ml_switcheroo_ir.typeclasses import (
+from ml_switcheroo_types.typeclasses import (
     JsonCodec as JsonCodec,
 )
-from ml_switcheroo_ir.typeclasses import (
+from ml_switcheroo_types.typeclasses import (
     Monoid as Monoid,
 )
-from ml_switcheroo_ir.typeclasses import (
+from ml_switcheroo_types.typeclasses import (
     NonEmpty as NonEmpty,
 )
-from ml_switcheroo_ir.typeclasses import (
+from ml_switcheroo_types.typeclasses import (
     Ok as Ok,
 )
-from ml_switcheroo_ir.typeclasses import (
+from ml_switcheroo_types.typeclasses import (
     Ord as Ord,
 )
-from ml_switcheroo_ir.typeclasses import (
+from ml_switcheroo_types.typeclasses import (
     Ordering as Ordering,
 )
-from ml_switcheroo_ir.typeclasses import (
+from ml_switcheroo_types.typeclasses import (
     Pretty as Pretty,
 )
-from ml_switcheroo_ir.typeclasses import (
+from ml_switcheroo_types.typeclasses import (
     RecursiveFold as RecursiveFold,
 )
-from ml_switcheroo_ir.typeclasses import (
+from ml_switcheroo_types.typeclasses import (
     Result as Result,
 )
-from ml_switcheroo_ir.typeclasses import (
+from ml_switcheroo_types.typeclasses import (
     Semigroup as Semigroup,
 )
-from ml_switcheroo_ir.typeclasses import (
+from ml_switcheroo_types.typeclasses import (
     Valid as Valid,
 )
-from ml_switcheroo_ir.typeclasses import (
+from ml_switcheroo_types.typeclasses import (
     Validation as Validation,
 )
-from ml_switcheroo_ir.typeclasses import (
+from ml_switcheroo_types.typeclasses import (
     and_then as and_then,
 )
-from ml_switcheroo_ir.typeclasses import (
+from ml_switcheroo_types.typeclasses import (
     ap_validation as ap_validation,
 )
-from ml_switcheroo_ir.typeclasses import (
+from ml_switcheroo_types.typeclasses import (
     collect_unit_validations_ne as collect_unit_validations_ne,
 )
-from ml_switcheroo_ir.typeclasses import (
+from ml_switcheroo_types.typeclasses import (
     endo_monoid as endo_monoid,
 )
-from ml_switcheroo_ir.typeclasses import (
+from ml_switcheroo_types.typeclasses import (
     fold_result as fold_result,
 )
-from ml_switcheroo_ir.typeclasses import (
+from ml_switcheroo_types.typeclasses import (
     fold_validation as fold_validation,
 )
-from ml_switcheroo_ir.typeclasses import (
+from ml_switcheroo_types.typeclasses import (
     from_error_sequence as from_error_sequence,
 )
-from ml_switcheroo_ir.typeclasses import (
+from ml_switcheroo_types.typeclasses import (
     frozenset_union_monoid as frozenset_union_monoid,
 )
-from ml_switcheroo_ir.typeclasses import (
+from ml_switcheroo_types.typeclasses import (
     invalid_one as invalid_one,
 )
-from ml_switcheroo_ir.typeclasses import (
+from ml_switcheroo_types.typeclasses import (
     map_err as map_err,
 )
-from ml_switcheroo_ir.typeclasses import (
+from ml_switcheroo_types.typeclasses import (
     map_result as map_result,
 )
-from ml_switcheroo_ir.typeclasses import (
+from ml_switcheroo_types.typeclasses import (
     map_validation as map_validation,
 )
-from ml_switcheroo_ir.typeclasses import (
+from ml_switcheroo_types.typeclasses import (
     map_validation_err as map_validation_err,
 )
-from ml_switcheroo_ir.typeclasses import (
+from ml_switcheroo_types.typeclasses import (
     nonempty_eq as nonempty_eq,
 )
-from ml_switcheroo_ir.typeclasses import (
+from ml_switcheroo_types.typeclasses import (
     nonempty_hash as nonempty_hash,
 )
-from ml_switcheroo_ir.typeclasses import (
+from ml_switcheroo_types.typeclasses import (
     nonempty_ord as nonempty_ord,
 )
-from ml_switcheroo_ir.typeclasses import (
+from ml_switcheroo_types.typeclasses import (
     nonempty_pretty as nonempty_pretty,
 )
-from ml_switcheroo_ir.typeclasses import (
+from ml_switcheroo_types.typeclasses import (
     nonempty_semigroup as nonempty_semigroup,
 )
-from ml_switcheroo_ir.typeclasses import (
+from ml_switcheroo_types.typeclasses import (
     partition_results as partition_results,
 )
-from ml_switcheroo_ir.typeclasses import (
+from ml_switcheroo_types.typeclasses import (
     raise_on_err as raise_on_err,
 )
-from ml_switcheroo_ir.typeclasses import (
+from ml_switcheroo_types.typeclasses import (
     result_to_validation as result_to_validation,
 )
-from ml_switcheroo_ir.typeclasses import (
+from ml_switcheroo_types.typeclasses import (
     traverse_result as traverse_result,
 )
-from ml_switcheroo_ir.typeclasses import (
+from ml_switcheroo_types.typeclasses import (
     traverse_validation as traverse_validation,
 )
-from ml_switcheroo_ir.typeclasses import (
+from ml_switcheroo_types.typeclasses import (
     traverse_validation_ne as traverse_validation_ne,
 )
-from ml_switcheroo_ir.typeclasses import (
+from ml_switcheroo_types.typeclasses import (
     tuple_monoid as tuple_monoid,
 )
-from ml_switcheroo_ir.typeclasses import (
+from ml_switcheroo_types.typeclasses import (
     validation_ne_to_tuple as validation_ne_to_tuple,
 )
-from ml_switcheroo_ir.typeclasses import (
+from ml_switcheroo_types.typeclasses import (
     validation_to_result as validation_to_result,
 )
-from ml_switcheroo_ir.typeclasses import (
+from ml_switcheroo_types.typeclasses import (
     validation_tuple_to_ne as validation_tuple_to_ne,
 )
-from ml_switcheroo_ir.typeclasses import (
+from ml_switcheroo_types.typeclasses import (
     value_or as value_or,
 )
-from ml_switcheroo_ir.types import JsonValue as IrJsonValue
+from ml_switcheroo_types.types import JsonValue as IrJsonValue
 
 from ml_ecosystem_snapshots.compliance.models import (
     ComplianceMismatchEntry,

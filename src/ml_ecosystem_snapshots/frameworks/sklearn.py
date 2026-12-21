@@ -9,7 +9,7 @@ from __future__ import annotations
 import inspect
 import types
 
-from ml_switcheroo_ir.schema.ghost import GhostRef, SemanticTier
+from ml_switcheroo_types.ghost import GhostRef, SemanticTier
 
 from ml_ecosystem_snapshots.exceptions import SnapshotError
 from ml_ecosystem_snapshots.introspection.inspector import GhostInspector

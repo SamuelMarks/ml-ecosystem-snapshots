@@ -8,19 +8,21 @@ from __future__ import annotations
 
 import concurrent.futures
 import datetime
+import functools
 import json
 import logging
 import os
 import subprocess
 import sys
 import typing
+from pathlib import Path
 
-from ml_switcheroo_ir.schema.ghost import (
+from ml_switcheroo_types.ghost import (
     GhostRef,
     SemanticTier,
 )
-from ml_switcheroo_ir.typeclasses.algebra import NonEmpty
-from ml_switcheroo_ir.typeclasses.outcome import (
+from ml_switcheroo_types.typeclasses.algebra import NonEmpty
+from ml_switcheroo_types.typeclasses.outcome import (
     Err,
     Invalid,
     Ok,
@@ -313,7 +315,7 @@ def extract_snapshot_isolated(
 
     child_code = (
         "import json, sys; "
-        "from ml_switcheroo_ir.typeclasses.outcome import Ok; "
+        "from ml_switcheroo_types.typeclasses.outcome import Ok; "
         "from ml_ecosystem_snapshots.api import extract_snapshot; "
         f"res = extract_snapshot({repr(framework)}, include_nonpublic={include_nonpublic}); "
         "sys.stdout.write(json.dumps(res.value.to_wire_dict()) if isinstance(res, Ok) else '')"
@@ -410,6 +412,133 @@ def extract_all_snapshots(
     return from_error_sequence(errors, results)
 
 
+_DEFAULT_SNAPSHOTS_DIR: Path = Path(__file__).resolve().parent / "snapshots"
+
+
+def _read_snapshot_json_map(
+    target_path: Path,
+    label: str,
+) -> Result[SnapshotDomainError, dict[str, JsonValue]]:
+    """Read and parse a bundled JSON dictionary under `snapshots/`.
+
+    Args:
+        target_path: Filesystem path to the JSON document.
+        label: Human-readable label for diagnostics.
+
+    Returns:
+        `Ok(dict[str, JsonValue])` or `Err(SnapshotDomainError)`.
+    """
+    if not target_path.is_file():
+        return Err(
+            SnapshotNotFoundFault(
+                target=label,
+                version=None,
+                searched_paths=(str(target_path),),
+            )
+        )
+    try:
+        loaded: JsonValue = json.loads(target_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        return Err(SnapshotEnvelopeFault(reason=f"Failed to read {label} at '{target_path}': {exc}"))
+    return ensure_json_dict(loaded, label)
+
+
+@functools.lru_cache(maxsize=1)
+def _load_cached_framework_aliases() -> Result[SnapshotDomainError, dict[str, str]]:
+    """Load and memoize the default bundled `snapshots/aliases.json` map.
+
+    Returns:
+        `Ok(dict[str, str])` or `Err(SnapshotDomainError)`.
+    """
+    return _parse_framework_aliases(_DEFAULT_SNAPSHOTS_DIR / "aliases.json")
+
+
+def _parse_framework_aliases(target_path: Path) -> Result[SnapshotDomainError, dict[str, str]]:
+    """Parse and validate `aliases.json` at `target_path` into `dict[str, str]`.
+
+    Args:
+        target_path: Path to `aliases.json`.
+
+    Returns:
+        `Ok(dict[str, str])` or `Err(SnapshotDomainError)`.
+    """
+    raw_res = _read_snapshot_json_map(target_path, "snapshots/aliases.json")
+    if isinstance(raw_res, Err):
+        return raw_res
+    out: dict[str, str] = {}
+    for alias_key, mod_val in raw_res.value.items():
+        if not isinstance(mod_val, str) or not mod_val:
+            return Err(
+                SnapshotEnvelopeFault(
+                    reason=f"Invalid alias target for {alias_key!r} in '{target_path}': expected non-empty str."
+                )
+            )
+        out[str(alias_key)] = mod_val
+    return Ok(out)
+
+
+def load_framework_aliases(path: Path | None = None) -> Result[SnapshotDomainError, dict[str, str]]:
+    """Load canonical short framework import aliases (`jnp -> jax.numpy`, `nn -> torch.nn`, etc.).
+
+    Args:
+        path: Optional explicit path override; defaults to bundled `snapshots/aliases.json`.
+
+    Returns:
+        `Ok(dict[str, str])` mapping short alias names to canonical module paths, or `Err(SnapshotDomainError)`.
+    """
+    res = _load_cached_framework_aliases() if path is None else _parse_framework_aliases(path)
+    if isinstance(res, Err):
+        return res
+    return Ok(dict(res.value))
+
+
+@functools.lru_cache(maxsize=1)
+def _load_cached_priority_scores() -> Result[SnapshotDomainError, dict[str, int]]:
+    """Load and memoize the default bundled `snapshots/priority_scores.json` map.
+
+    Returns:
+        `Ok(dict[str, int])` or `Err(SnapshotDomainError)`.
+    """
+    return _parse_priority_scores(_DEFAULT_SNAPSHOTS_DIR / "priority_scores.json")
+
+
+def _parse_priority_scores(target_path: Path) -> Result[SnapshotDomainError, dict[str, int]]:
+    """Parse and validate `priority_scores.json` at `target_path` into `dict[str, int]`.
+
+    Args:
+        target_path: Path to `priority_scores.json`.
+
+    Returns:
+        `Ok(dict[str, int])` or `Err(SnapshotDomainError)`.
+    """
+    raw_res = _read_snapshot_json_map(target_path, "snapshots/priority_scores.json")
+    if isinstance(raw_res, Err):
+        return raw_res
+    out: dict[str, int] = {}
+    for op_key, score_val in raw_res.value.items():
+        if isinstance(score_val, bool) or not isinstance(score_val, int):
+            return Err(
+                SnapshotEnvelopeFault(reason=f"Invalid priority score for {op_key!r} in '{target_path}': expected int.")
+            )
+        out[str(op_key)] = score_val
+    return Ok(out)
+
+
+def load_priority_scores(path: Path | None = None) -> Result[SnapshotDomainError, dict[str, int]]:
+    """Load base abstract-operation priority score adjustments from `snapshots/priority_scores.json`.
+
+    Args:
+        path: Optional explicit path override; defaults to bundled `snapshots/priority_scores.json`.
+
+    Returns:
+        `Ok(dict[str, int])` mapping operation IDs to integer priority offsets, or `Err(SnapshotDomainError)`.
+    """
+    res = _load_cached_priority_scores() if path is None else _parse_priority_scores(path)
+    if isinstance(res, Err):
+        return res
+    return Ok(dict(res.value))
+
+
 __all__ = [
     "COLLECTOR_REGISTRY",
     "CollectorFn",
@@ -423,6 +552,8 @@ __all__ = [
     "extract_version_with_griffe",
     "get_available_frameworks",
     "get_pkg_version",
+    "load_framework_aliases",
+    "load_priority_scores",
     "make_lazy_collector",
     "validate_snapshot_envelope",
     "write_snapshot",

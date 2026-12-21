@@ -1,0 +1,9 @@
+operation: UnsignedInteger
+variants:
+  flax_nnx:
+    api: jax.numpy.unsignedinteger
+    dispatch_rules: []
+    pack_as: Tuple
+    required_imports: []
+    args: {}
+std_args: []

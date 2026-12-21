@@ -6,7 +6,7 @@ import logging
 import typing
 
 import typing_extensions
-from ml_switcheroo_ir.schema.ghost import (
+from ml_switcheroo_types.ghost import (
     ExtendedGhostParam,
     ExtendedGhostRef,
     GhostParam,
@@ -420,7 +420,7 @@ def export_scoped_prompt_context(
     Returns:
         Structured Markdown string containing an index summary followed by detailed signatures.
     """
-    from ml_switcheroo_ir.typeclasses.outcome import Ok
+    from ml_switcheroo_types.typeclasses.outcome import Ok
 
     from ml_ecosystem_snapshots.introspection.inspector import GhostInspector
     from ml_ecosystem_snapshots.serialization.repository import (

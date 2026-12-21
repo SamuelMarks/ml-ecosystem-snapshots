@@ -1,0 +1,6 @@
+operation: Vimnmx
+variants:
+  nvidia_sass:
+    api: VIMNMX
+    args: {}
+std_args: []

@@ -1,0 +1,15 @@
+operation: SetDefaultDevice
+variants:
+  paxml:
+    api: jax.default_device
+    dispatch_rules: []
+    pack_as: Tuple
+    required_imports: []
+    args: {}
+  flax_nnx:
+    api: jax.default_device
+    dispatch_rules: []
+    pack_as: Tuple
+    required_imports: []
+    args: {}
+std_args: []

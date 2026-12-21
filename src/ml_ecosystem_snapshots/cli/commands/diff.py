@@ -5,7 +5,7 @@ from __future__ import annotations
 import argparse
 import typing
 
-from ml_switcheroo_ir.typeclasses.outcome import Valid, and_then, value_or
+from ml_switcheroo_types.typeclasses.outcome import Valid, and_then, value_or
 
 from ml_ecosystem_snapshots.exceptions import raise_snapshot_boundary
 from ml_ecosystem_snapshots.models import JsonValue, ensure_json_dict

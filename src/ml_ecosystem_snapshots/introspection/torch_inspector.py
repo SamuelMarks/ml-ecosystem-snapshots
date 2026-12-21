@@ -6,8 +6,8 @@ import logging
 import typing
 
 import typing_extensions
-from ml_switcheroo_ir.schema.ghost import ExtendedGhostRef
-from ml_switcheroo_ir.typeclasses.outcome import Err, Ok
+from ml_switcheroo_types.ghost import ExtendedGhostRef
+from ml_switcheroo_types.typeclasses.outcome import Err, Ok
 
 from ml_ecosystem_snapshots.c_extension_sig import CExtensionSignature
 from ml_ecosystem_snapshots.exceptions import SnapshotError

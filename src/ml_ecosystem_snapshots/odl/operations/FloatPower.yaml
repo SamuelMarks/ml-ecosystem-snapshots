@@ -1,0 +1,20 @@
+operation: FloatPower
+variants:
+  paxml:
+    api: jnp.float_power
+    dispatch_rules: []
+    pack_as: Tuple
+    required_imports: []
+    args: {}
+  flax_nnx:
+    api: jnp.float_power
+    dispatch_rules: []
+    pack_as: Tuple
+    required_imports: []
+    args: {}
+  jax:
+    api: jax.numpy.float_power
+    args:
+      x1: x
+      x2: y
+std_args: []

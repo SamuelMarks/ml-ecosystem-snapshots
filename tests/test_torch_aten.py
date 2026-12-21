@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 import pytest_mock
-from ml_switcheroo_ir.schema.ghost import ParameterKind
+from ml_switcheroo_types.ghost import ParameterKind
 
 from ml_ecosystem_snapshots.frameworks.torch import (
     extract_aten_c_extension_signature,
@@ -618,7 +618,7 @@ def test_torch_collect_api_array_api_aten(
         mocker: Pytest mocker fixture.
     """
     torch = mock_torch_module
-    from ml_switcheroo_ir.schema.ghost import SemanticTier
+    from ml_switcheroo_types.ghost import SemanticTier
 
     from ml_ecosystem_snapshots.frameworks import torch as torch_fw
 

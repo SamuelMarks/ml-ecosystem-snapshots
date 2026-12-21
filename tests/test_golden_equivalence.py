@@ -32,7 +32,7 @@ def _load_dataset_or_canonical(fw_dir: str, filename: str) -> list[dict[str, Jso
             )
         return list(raw)
 
-    from ml_switcheroo_ir.schema.ghost import GhostRef, SemanticTier
+    from ml_switcheroo_types.ghost import GhostRef, SemanticTier
 
     from ml_ecosystem_snapshots.frameworks.amd_rdna import collect_api as rdna_collect
     from ml_ecosystem_snapshots.frameworks.mlir import collect_api as mlir_collect

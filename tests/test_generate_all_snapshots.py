@@ -9,7 +9,7 @@ import runpy
 import sys
 
 import pytest
-from ml_switcheroo_ir.typeclasses.outcome import Err, Ok, Result
+from ml_switcheroo_types.typeclasses.outcome import Err, Ok, Result
 
 import scripts.generate_all_snapshots as generate_all_snapshots
 from ml_ecosystem_snapshots.errors import SnapshotDomainError, SnapshotEnvelopeFault

@@ -21,8 +21,8 @@ from unittest.mock import patch
 
 import pytest
 import pytest_mock
-from ml_switcheroo_ir.schema.ghost import GhostParam, GhostRef, ParameterKind
-from ml_switcheroo_ir.typeclasses.outcome import Err, Ok
+from ml_switcheroo_types.ghost import GhostParam, GhostRef, ParameterKind
+from ml_switcheroo_types.typeclasses.outcome import Err, Ok
 
 from ml_ecosystem_snapshots.compliance import score_compliance
 from ml_ecosystem_snapshots.diff import diff_snapshots

@@ -16,7 +16,7 @@ import typing
 import warnings
 
 import pydantic
-from ml_switcheroo_ir.schema.ghost import GhostRef, SemanticTier
+from ml_switcheroo_types.ghost import GhostRef, SemanticTier
 
 from ml_ecosystem_snapshots.c_extension_sig import (
     CExtensionSignature,

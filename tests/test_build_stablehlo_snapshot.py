@@ -91,7 +91,7 @@ Dot general op.
 | `result` | tensor | (C1) |
 
 """
-    from ml_switcheroo_ir.typeclasses.outcome import Ok
+    from ml_switcheroo_types.typeclasses.outcome import Ok
 
     monkeypatch.setattr(network_env, "fetch_url", lambda _url, timeout=10: Ok(mock_content.decode("utf-8")))
 
@@ -159,7 +159,7 @@ def test_extract_ops_empty_op(monkeypatch: pytest.MonkeyPatch) -> None:
 #### Semantics
 Empty op.
 """
-    from ml_switcheroo_ir.typeclasses.outcome import Ok
+    from ml_switcheroo_types.typeclasses.outcome import Ok
 
     monkeypatch.setattr(network_env, "fetch_url", lambda _url, timeout=10: Ok(mock_content.decode("utf-8")))
 
@@ -185,7 +185,7 @@ def test_extract_ops_missing_semantics(monkeypatch: pytest.MonkeyPatch) -> None:
 |-------|------|------|-------------|
 | (I1) | `lhs` | tensor | (C1) |
 """
-    from ml_switcheroo_ir.typeclasses.outcome import Ok
+    from ml_switcheroo_types.typeclasses.outcome import Ok
 
     monkeypatch.setattr(network_env, "fetch_url", lambda _url, timeout=10: Ok(mock_content.decode("utf-8")))
 
@@ -218,7 +218,7 @@ def test_extract_ops_multi_output(monkeypatch: pytest.MonkeyPatch) -> None:
 | `res1` | tensor |
 | `res2` | tensor |
 """
-    from ml_switcheroo_ir.typeclasses.outcome import Ok
+    from ml_switcheroo_types.typeclasses.outcome import Ok
 
     monkeypatch.setattr(network_env, "fetch_url", lambda _url, timeout=10: Ok(mock_content.decode("utf-8")))
 
@@ -250,7 +250,7 @@ def test_extract_ops_ignore_unnamed_columns(monkeypatch: pytest.MonkeyPatch) -> 
 | Label | Name | Type | Constraints |
 | (I1) | `res` | tensor | (C1) |
 """
-    from ml_switcheroo_ir.typeclasses.outcome import Ok
+    from ml_switcheroo_types.typeclasses.outcome import Ok
 
     monkeypatch.setattr(network_env, "fetch_url", lambda _url, timeout=10: Ok(mock_content.decode("utf-8")))
 
@@ -283,7 +283,7 @@ def test_extract_ops_missing_type_column_outputs(
 |------|
 | `res` |
 """
-    from ml_switcheroo_ir.typeclasses.outcome import Ok
+    from ml_switcheroo_types.typeclasses.outcome import Ok
 
     monkeypatch.setattr(network_env, "fetch_url", lambda _url, timeout=10: Ok(mock_content.decode("utf-8")))
 
@@ -320,7 +320,7 @@ def test_extract_ops_unmatched_lines(monkeypatch: pytest.MonkeyPatch) -> None:
 Some extra text
 
 """
-    from ml_switcheroo_ir.typeclasses.outcome import Ok
+    from ml_switcheroo_types.typeclasses.outcome import Ok
 
     monkeypatch.setattr(network_env, "fetch_url", lambda _url, timeout=10: Ok(mock_content.decode("utf-8")))
 
@@ -845,7 +845,7 @@ def test_extract_ops_tablegen_failure_fallback(
     Args:
         mocker: Pytest mocker fixture.
     """
-    from ml_switcheroo_ir.typeclasses.outcome import Err, Ok
+    from ml_switcheroo_types.typeclasses.outcome import Err, Ok
 
     from ml_ecosystem_snapshots.errors import OfflineNetworkFault
 
@@ -871,7 +871,7 @@ def test_main_entrypoint(mocker: pytest_mock.MockerFixture) -> None:
     """
     import runpy
 
-    from ml_switcheroo_ir.typeclasses.outcome import Ok
+    from ml_switcheroo_types.typeclasses.outcome import Ok
 
     mock_open = mocker.patch("builtins.open", mocker.mock_open())
     mocker.patch("ml_ecosystem_snapshots.network_env.fetch_url", return_value=Ok(""))
@@ -889,7 +889,7 @@ def test_build_stablehlo_snapshot_fetch_fail(monkeypatch: pytest.MonkeyPatch) ->
     Args:
         monkeypatch: Pytest monkeypatch fixture.
     """
-    from ml_switcheroo_ir.typeclasses.outcome import Err
+    from ml_switcheroo_types.typeclasses.outcome import Err
 
     from ml_ecosystem_snapshots.errors import OfflineNetworkFault
 

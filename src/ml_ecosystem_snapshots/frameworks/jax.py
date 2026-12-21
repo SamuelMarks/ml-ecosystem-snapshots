@@ -11,7 +11,7 @@ import logging
 import types
 import typing
 
-from ml_switcheroo_ir.schema.ghost import GhostRef, SemanticTier
+from ml_switcheroo_types.ghost import GhostRef, SemanticTier
 
 from ml_ecosystem_snapshots.frameworks.optax import OptaxScanner
 from ml_ecosystem_snapshots.introspection.inspector import GhostInspector
@@ -217,24 +217,30 @@ def _collect_jax_namespace(
     api_prefix: str,
     include_nonpublic: bool,
     attach_static_args: bool = False,
+    include_classes: bool = False,
 ) -> list[GhostRef]:
-    """Collect callable non-class members from a JAX submodule namespace.
+    """Collect callable members from a JAX submodule namespace.
 
     Args:
         ns_obj: Target JAX submodule object (e.g. `jax.numpy`, `jax.lax`, `jax.random`).
         api_prefix: Qualified API path prefix.
         include_nonpublic: Whether to include private underscore-prefixed symbols.
         attach_static_args: If True, attach static arg metadata via `_attach_jax_static_arg_metadata`.
+        include_classes: If True, also include public class/enum types in `ns_obj`.
 
     Returns:
         List of inspected `GhostRef` objects.
     """
     collected: list[GhostRef] = []
     for name, obj in get_all_members(ns_obj):
-        if (include_nonpublic or not name.startswith("_")) and callable(obj) and not inspect.isclass(obj):
+        if (
+            (include_nonpublic or not name.startswith("_"))
+            and callable(obj)
+            and (include_classes or not inspect.isclass(obj))
+        ):
             try:
                 ref: GhostRef = GhostInspector.inspect(obj, f"{api_prefix}.{name}")
-                if attach_static_args:
+                if attach_static_args and not inspect.isclass(obj):
                     ref = _attach_jax_static_arg_metadata(ref, obj)
                 collected.append(ref)
             except (
@@ -332,11 +338,27 @@ def _scan_array_api(include_nonpublic: bool) -> list[GhostRef]:
         import numpy as np
 
         # 1. Exhaustive jax.numpy.*
-        found.extend(_collect_jax_namespace(jnp, "jax.numpy", include_nonpublic, attach_static_args=True))
+        found.extend(
+            _collect_jax_namespace(
+                jnp,
+                "jax.numpy",
+                include_nonpublic,
+                attach_static_args=True,
+                include_classes=True,
+            )
+        )
 
         # 2. Core primitive operations in jax.lax.*
         if isinstance(jax, _JaxWithLaxProtocol):
-            found.extend(_collect_jax_namespace(jax.lax, "jax.lax", include_nonpublic, attach_static_args=True))
+            found.extend(
+                _collect_jax_namespace(
+                    jax.lax,
+                    "jax.lax",
+                    include_nonpublic,
+                    attach_static_args=True,
+                    include_classes=True,
+                )
+            )
 
         # 3. Random generation APIs in jax.random.*
         if isinstance(jax, _JaxWithRandomProtocol):

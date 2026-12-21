@@ -1,0 +1,7 @@
+operation: SSethalt
+variants:
+  rdna:
+    api: s_sethalt
+    description: Auto-mapped instruction S_SETHALT
+    args: {}
+std_args: []

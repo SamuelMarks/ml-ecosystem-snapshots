@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import os
 
-from ml_switcheroo_ir.schema.ghost import ParameterKind
+from ml_switcheroo_types.ghost import ParameterKind
 
 from ml_ecosystem_snapshots.models import (
     ExtendedGhostParam,
@@ -182,8 +182,8 @@ def test_exhaustive_snapshot_loading_serde() -> None:
 
 def test_cross_repo_dtype_coverage() -> None:
     """Verify all ml_switcheroo_ir DType variants are supported and roundtrip serialized."""
-    import ml_switcheroo_ir as ir
-    from ml_switcheroo_ir.typeclasses.outcome import Ok
+    import ml_switcheroo_types as ir
+    from ml_switcheroo_types.typeclasses.outcome import Ok
 
     from ml_ecosystem_snapshots.compliance import DTYPE_BITWIDTHS, get_dtype_bitwidth
     from ml_ecosystem_snapshots.mcp_server import normalize_dtype_name

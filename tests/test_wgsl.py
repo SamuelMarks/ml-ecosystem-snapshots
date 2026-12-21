@@ -7,7 +7,7 @@ import os
 import tempfile
 
 import pytest
-from ml_switcheroo_ir.schema.ghost import (
+from ml_switcheroo_types.ghost import (
     GhostRef,
     IRParameterRole,
     OperandDirection,
@@ -278,7 +278,7 @@ def test_load_wgsl_ops_fallbacks(monkeypatch: pytest.MonkeyPatch) -> None:
 
 def test_wgsl_roundtrip_serialization() -> None:
     """Verify 100% roundtrip serialization through GhostOperationRef and Pydantic models."""
-    from ml_switcheroo_ir.schema.ghost import GhostOperationRef, SemanticTier
+    from ml_switcheroo_types.ghost import GhostOperationRef, SemanticTier
 
     from ml_ecosystem_snapshots.frameworks.wgsl import collect_api
 

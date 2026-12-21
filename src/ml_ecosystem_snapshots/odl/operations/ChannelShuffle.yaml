@@ -1,0 +1,12 @@
+description: Divides and rearranges the channels in a tensor.
+std_args:
+- name: groups
+  type: Any
+- name: __constants__
+  type: Any
+type: class
+operation: ChannelShuffle
+variants:
+  torch:
+    api: torch.nn.ChannelShuffle
+    args: {}

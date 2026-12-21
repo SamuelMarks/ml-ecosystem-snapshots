@@ -7,7 +7,7 @@ import types
 import typing
 
 import typing_extensions
-from ml_switcheroo_ir.schema.ghost import ExtendedGhostRef
+from ml_switcheroo_types.ghost import ExtendedGhostRef
 
 from ml_ecosystem_snapshots.exceptions import SnapshotError
 from ml_ecosystem_snapshots.introspection.context import (

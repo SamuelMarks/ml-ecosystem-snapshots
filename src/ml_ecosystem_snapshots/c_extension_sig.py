@@ -12,7 +12,7 @@ import typing
 
 import pydantic
 import typing_extensions
-from ml_switcheroo_ir.typeclasses.outcome import Err, Ok, Result
+from ml_switcheroo_types.typeclasses.outcome import Err, Ok, Result
 
 from ml_ecosystem_snapshots.errors import CExtensionParseFault
 from ml_ecosystem_snapshots.introspection.runtime_boundary import (

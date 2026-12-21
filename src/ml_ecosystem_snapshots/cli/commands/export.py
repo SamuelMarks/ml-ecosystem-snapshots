@@ -7,8 +7,8 @@ import json
 import os
 import typing
 
-from ml_switcheroo_ir.schema.ghost import GhostRef
-from ml_switcheroo_ir.typeclasses.outcome import Valid, and_then, value_or
+from ml_switcheroo_types.ghost import GhostRef
+from ml_switcheroo_types.typeclasses.outcome import Valid, and_then, value_or
 
 from ml_ecosystem_snapshots.exceptions import raise_snapshot_boundary
 from ml_ecosystem_snapshots.exporters.prompts import PromptRefsInput

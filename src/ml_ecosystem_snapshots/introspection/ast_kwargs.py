@@ -5,7 +5,7 @@ from __future__ import annotations
 import ast
 import textwrap
 
-from ml_switcheroo_ir.typeclasses.outcome import Err, Ok, Result
+from ml_switcheroo_types.typeclasses.outcome import Err, Ok, Result
 
 from ml_ecosystem_snapshots.errors import IntrospectionFault
 from ml_ecosystem_snapshots.introspection.runtime_boundary import (

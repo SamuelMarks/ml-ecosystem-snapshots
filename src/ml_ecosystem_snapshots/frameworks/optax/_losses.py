@@ -7,6 +7,7 @@ from ml_ecosystem_snapshots.frameworks._base import (
     CanonicalPythonOpTuple,
     build_canonical_python_ops,
 )
+from ml_ecosystem_snapshots.frameworks.optax._states_and_extras import OPTAX_EXTRA_LOSS_DEFS
 
 _OPTAX_LOSS_DEFS: list[CanonicalPythonOpTuple] = [
     (
@@ -57,6 +58,8 @@ _OPTAX_LOSS_DEFS: list[CanonicalPythonOpTuple] = [
         [
             ("logits", "POSITIONAL_OR_KEYWORD", None),
             ("labels", "POSITIONAL_OR_KEYWORD", None),
+            ("where", "POSITIONAL_OR_KEYWORD", "None"),
+            ("axis", "POSITIONAL_OR_KEYWORD", "-1"),
         ],
         "Compute cross-entropy loss between unnormalized `logits` and probability/one-hot `labels`.",
     ),
@@ -284,7 +287,9 @@ _OPTAX_LOSS_DEFS: list[CanonicalPythonOpTuple] = [
     ),
 ]
 
-CANONICAL_OPTAX_LOSSES: list[CanonicalPythonOpSpec] = build_canonical_python_ops(_OPTAX_LOSS_DEFS)
+CANONICAL_OPTAX_LOSSES: list[CanonicalPythonOpSpec] = build_canonical_python_ops(
+    _OPTAX_LOSS_DEFS + OPTAX_EXTRA_LOSS_DEFS
+)
 KNOWN_OPTAX_LOSSES: set[str] = {spec.name.lower() for spec in CANONICAL_OPTAX_LOSSES}
 
 __all__ = ["CANONICAL_OPTAX_LOSSES", "KNOWN_OPTAX_LOSSES"]

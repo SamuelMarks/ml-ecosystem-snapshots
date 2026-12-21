@@ -7,7 +7,7 @@ API snapshots.
 
 from __future__ import annotations
 
-__version__ = "0.0.10"
+__version__ = "0.0.11"
 
 try:
     from ml_ecosystem_snapshots.api import (
@@ -15,7 +15,24 @@ try:
         extract_all_snapshots,
         extract_snapshot,
         extract_snapshot_isolated,
+        load_framework_aliases,
+        load_priority_scores,
         write_snapshot,
+    )
+    from ml_ecosystem_snapshots.catalogs import (
+        get_op_catalog_path,
+        list_available_op_catalogs,
+        load_op_schema_catalog,
+        load_raw_op_catalog_json,
+    )
+    from ml_ecosystem_snapshots.compiler_manifests import (
+        get_compiler_manifest_path,
+        list_available_compiler_manifests,
+        load_compiler_autodiff_rules,
+        load_compiler_backend_mappings,
+        load_compiler_manifest,
+        load_compiler_ops_definitions,
+        load_compiler_wasm_templates,
     )
     from ml_ecosystem_snapshots.compliance import (
         ComplianceReport,
@@ -59,6 +76,15 @@ try:
         parse_sha256_hex,
         parse_snapshot_version,
         parse_symbol_path,
+    )
+    from ml_ecosystem_snapshots.odl import (
+        get_odl_operations_dir,
+        get_odl_root_dir,
+        load_all_odl_operations,
+        load_odl_operation,
+        load_odl_pending_standards,
+        load_odl_quarantine,
+        write_odl_operation_yaml,
     )
     from ml_ecosystem_snapshots.proofs import (
         ComplianceVerifiedPhase,
@@ -179,7 +205,26 @@ try:
         "extract_snapshot",
         "extract_snapshot_isolated",
         "format_snapshot_error",
+        "get_compiler_manifest_path",
+        "get_odl_operations_dir",
+        "get_odl_root_dir",
+        "get_op_catalog_path",
         "ground_proven_graph",
+        "list_available_compiler_manifests",
+        "list_available_op_catalogs",
+        "load_all_odl_operations",
+        "load_compiler_autodiff_rules",
+        "load_compiler_backend_mappings",
+        "load_compiler_manifest",
+        "load_compiler_ops_definitions",
+        "load_compiler_wasm_templates",
+        "load_framework_aliases",
+        "load_odl_operation",
+        "load_odl_pending_standards",
+        "load_odl_quarantine",
+        "load_op_schema_catalog",
+        "load_priority_scores",
+        "load_raw_op_catalog_json",
         "parse_api_path",
         "parse_category_name",
         "parse_framework_id",
@@ -196,6 +241,7 @@ try:
         "upgrade_to_compliance_certified",
         "upgrade_to_deterministic",
         "upgrade_to_hydrated",
+        "write_odl_operation_yaml",
         "write_snapshot",
     ]
 except ImportError:

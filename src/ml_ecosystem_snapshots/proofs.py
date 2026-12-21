@@ -22,13 +22,37 @@ import typing
 from pathlib import Path
 
 import pydantic
-from ml_switcheroo_ir.schema.ghost import (
+from ml_switcheroo_types.ghost import (
     ExtendedGhostRef,
     GhostRef,
     SnapshotEnvelope,
 )
-from ml_switcheroo_ir.typeclasses.algebra import NonEmpty
-from ml_switcheroo_ir.typeclasses.outcome import (
+from ml_switcheroo_types.phases import (
+    ComplianceVerifiedPhase as ComplianceVerifiedPhase,
+)
+from ml_switcheroo_types.phases import (
+    DeterminismVerifiedPhase as DeterminismVerifiedPhase,
+)
+from ml_switcheroo_types.phases import (
+    DeterministicSnapshotPhase as DeterministicSnapshotPhase,
+)
+from ml_switcheroo_types.phases import (
+    EnvelopeAndHydratedPhase as EnvelopeAndHydratedPhase,
+)
+from ml_switcheroo_types.phases import (
+    EnvelopeValidPhase as EnvelopeValidPhase,
+)
+from ml_switcheroo_types.phases import (
+    FullyCertifiedSnapshotPhase as FullyCertifiedSnapshotPhase,
+)
+from ml_switcheroo_types.phases import (
+    HydratedRefsPhase as HydratedRefsPhase,
+)
+from ml_switcheroo_types.protocols import (
+    ProvenSnapshotLikeProtocol as ProvenSnapshotLikeProtocol,
+)
+from ml_switcheroo_types.typeclasses.algebra import NonEmpty
+from ml_switcheroo_types.typeclasses.outcome import (
     Err,
     Invalid,
     Valid,
@@ -70,35 +94,6 @@ _NL_CHAR: typing.Final[str] = chr(10)
 _HEX_ADDRESS_LEAK_RE: typing.Final[re.Pattern[str]] = re.compile(
     rf"<[^{_NL_CHAR}>]*\bat\s+0x[0-9a-fA-F]+\b[^{_NL_CHAR}>]*>"
 )
-
-
-class EnvelopeValidPhase:
-    """Phantom phase tag witnessing a validated v2.0.0 `SnapshotEnvelope`."""
-
-
-class HydratedRefsPhase:
-    """Phantom phase tag witnessing full `ExtendedGhostRef` hydration across every category."""
-
-
-class DeterminismVerifiedPhase:
-    """Phantom phase tag witnessing zero memory-address leaks and valid `.pyi` stub syntax."""
-
-
-class ComplianceVerifiedPhase:
-    """Phantom phase tag witnessing compliance score at or above a required threshold."""
-
-
-class EnvelopeAndHydratedPhase(EnvelopeValidPhase, HydratedRefsPhase):
-    """Cumulative phase witnessing both `EnvelopeValidPhase` and `HydratedRefsPhase`."""
-
-
-class DeterministicSnapshotPhase(EnvelopeAndHydratedPhase, DeterminismVerifiedPhase):
-    """Cumulative phase witnessing envelope validity, hydrated refs, and determinism."""
-
-
-class FullyCertifiedSnapshotPhase(DeterministicSnapshotPhase, ComplianceVerifiedPhase):
-    """Cumulative phase witnessing envelope, hydration, determinism, and compliance certification."""
-
 
 _SnapshotPhaseT_co = typing.TypeVar("_SnapshotPhaseT_co", covariant=True)
 
@@ -530,6 +525,7 @@ __all__ = [
     "FullyCertifiedSnapshotPhase",
     "HydratedRefsPhase",
     "ProvenSnapshot",
+    "ProvenSnapshotLikeProtocol",
     "certify_snapshot_pipeline",
     "prove_compliance_verified",
     "prove_determinism_verified",

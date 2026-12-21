@@ -7,6 +7,7 @@ from ml_ecosystem_snapshots.frameworks._base import (
     CanonicalPythonOpTuple,
     build_canonical_python_ops,
 )
+from ml_ecosystem_snapshots.frameworks.optax._states_and_extras import OPTAX_EXTRA_SCHEDULER_DEFS
 
 _OPTAX_SCHEDULER_DEFS: list[CanonicalPythonOpTuple] = [
     (
@@ -190,6 +191,8 @@ _OPTAX_SCHEDULER_DEFS: list[CanonicalPythonOpTuple] = [
     ),
 ]
 
-CANONICAL_OPTAX_SCHEDULERS: list[CanonicalPythonOpSpec] = build_canonical_python_ops(_OPTAX_SCHEDULER_DEFS)
+CANONICAL_OPTAX_SCHEDULERS: list[CanonicalPythonOpSpec] = build_canonical_python_ops(
+    _OPTAX_SCHEDULER_DEFS + OPTAX_EXTRA_SCHEDULER_DEFS
+)
 
 __all__ = ["CANONICAL_OPTAX_SCHEDULERS"]

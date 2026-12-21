@@ -5,7 +5,7 @@ from __future__ import annotations
 import typing
 
 import typing_extensions
-from ml_switcheroo_ir.schema.ghost import (
+from ml_switcheroo_types.ghost import (
     ExtendedGhostParam,
     ExtendedGhostRef,
     GhostInstructionRef,
@@ -20,8 +20,8 @@ from ml_switcheroo_ir.schema.ghost import (
     OperandDirection,
     ParameterKind,
 )
-from ml_switcheroo_ir.typeclasses.algebra import NonEmpty
-from ml_switcheroo_ir.typeclasses.outcome import (
+from ml_switcheroo_types.typeclasses.algebra import NonEmpty
+from ml_switcheroo_types.typeclasses.outcome import (
     Err,
     Ok,
     Result,

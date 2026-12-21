@@ -7,6 +7,7 @@ from ml_ecosystem_snapshots.frameworks._base import (
     CanonicalPythonOpTuple,
     build_canonical_python_ops,
 )
+from ml_ecosystem_snapshots.frameworks.optax._states_and_extras import OPTAX_EXTRA_ARRAY_API_DEFS
 
 _OPTAX_ARRAY_API_DEFS: list[CanonicalPythonOpTuple] = [
     (
@@ -297,7 +298,9 @@ _OPTAX_ARRAY_API_DEFS: list[CanonicalPythonOpTuple] = [
     ),
 ]
 
-CANONICAL_OPTAX_ARRAY_API: list[CanonicalPythonOpSpec] = build_canonical_python_ops(_OPTAX_ARRAY_API_DEFS)
+CANONICAL_OPTAX_ARRAY_API: list[CanonicalPythonOpSpec] = build_canonical_python_ops(
+    _OPTAX_ARRAY_API_DEFS + OPTAX_EXTRA_ARRAY_API_DEFS
+)
 KNOWN_OPTAX_ARRAY_API: set[str] = {spec.name.lower() for spec in CANONICAL_OPTAX_ARRAY_API}
 
 __all__ = ["CANONICAL_OPTAX_ARRAY_API", "KNOWN_OPTAX_ARRAY_API"]

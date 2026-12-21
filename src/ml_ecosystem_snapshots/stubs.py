@@ -3,13 +3,15 @@
 from __future__ import annotations
 
 import ast
+import keyword
 import os
+import re
 import typing
 from pathlib import Path
 
 import typing_extensions
-from ml_switcheroo_ir.schema.ghost import SnapshotEnvelope
-from ml_switcheroo_ir.typeclasses.outcome import Err, Ok, Result, traverse_result
+from ml_switcheroo_types.ghost import SnapshotEnvelope
+from ml_switcheroo_types.typeclasses.outcome import Err, Ok, Result, traverse_result
 
 from ml_ecosystem_snapshots.errors import SnapshotDomainError, SnapshotEnvelopeFault
 from ml_ecosystem_snapshots.models import JsonValue, ScalarValue, WireSerializableProtocol
@@ -76,16 +78,61 @@ def _param_field(p: typing.Mapping[str, JsonValue], key: str) -> str | None:
     return str(val) if val is not None else None
 
 
-def _format_single_param(p: typing.Mapping[str, JsonValue]) -> str:
+_NON_IDENT_RE: typing.Final[re.Pattern[str]] = re.compile(r"[^0-9A-Za-z_]")
+
+
+def _sanitize_pyi_identifier(raw_name: str | None, fallback: str = "_arg") -> str:
+    """Normalize a raw symbol or parameter name into a valid non-keyword Python `.pyi` identifier.
+
+    Args:
+        raw_name: Candidate identifier string from a snapshot entry.
+        fallback: Fallback identifier when `raw_name` is empty.
+
+    Returns:
+        Syntactically valid Python identifier string.
+    """
+    cleaned = (raw_name or "").strip()
+    if cleaned.isidentifier() and not keyword.iskeyword(cleaned):
+        return cleaned
+    ident = _NON_IDENT_RE.sub("_", cleaned)
+    if not ident or ident[0].isdigit():
+        ident = f"_{ident}" if ident else fallback
+    if keyword.iskeyword(ident):
+        return f"{ident}_"
+    return ident
+
+
+def _sanitize_type_annotation(raw_anno: str | None, fallback: str = "Incomplete") -> str:
+    """Validate that a type annotation string parses as a Python annotation expression.
+
+    Args:
+        raw_anno: Candidate type annotation string (e.g. `'Tensor'`, `'Variadic<AnyType>'`).
+        fallback: Fallback annotation string when `raw_anno` is missing, `'Any'`, or non-Python syntax.
+
+    Returns:
+        Valid Python type annotation expression string.
+    """
+    if not raw_anno or raw_anno == "Any":
+        return fallback
+    try:
+        ast.parse(f"_v: {raw_anno}\n")
+        return raw_anno
+    except SyntaxError:
+        return fallback
+
+
+def _format_single_param(p: typing.Mapping[str, JsonValue], sanitize_ident: bool = False) -> str:
     """Format a single parameter dictionary into a `.pyi` parameter declaration.
 
     Args:
         p: Parameter dictionary definition.
+        sanitize_ident: Whether to coerce non-Python operation parameter names into valid identifiers.
 
     Returns:
         Formatted parameter snippet for a `.pyi` signature.
     """
-    p_name = _param_field(p, "name")
+    raw_name = _param_field(p, "name")
+    p_name = _sanitize_pyi_identifier(raw_name) if sanitize_ident else str(raw_name)
     p_anno = _param_field(p, "annotation")
     p_default = _param_field(p, "default")
     p_kind = _param_field(p, "kind")
@@ -95,17 +142,41 @@ def _format_single_param(p: typing.Mapping[str, JsonValue]) -> str:
     if p_kind == "VAR_KEYWORD":
         return f"**{p_name}"
 
-    p_str = str(p_name)
-    p_str += f": {p_anno}" if p_anno and p_anno != "Any" else ": Incomplete"
+    p_str = f"{p_name}: {_sanitize_type_annotation(p_anno)}"
     if p_default is not None:
         p_str += f" = {_sanitize_default(str(p_default))}"
     return p_str
+
+
+_PARAM_KIND_ORDER: typing.Final[dict[str, int]] = {
+    "POSITIONAL_ONLY": 0,
+    "POSITIONAL_OR_KEYWORD": 1,
+    "VAR_POSITIONAL": 2,
+    "KEYWORD_ONLY": 3,
+    "VAR_KEYWORD": 4,
+}
+
+
+def _param_sort_key(p: typing.Mapping[str, JsonValue]) -> tuple[int, int]:
+    """Compute a stable sort key enforcing Python parameter grammar order in `.pyi` stubs.
+
+    Args:
+        p: Parameter mapping.
+
+    Returns:
+        `(kind_rank, has_positional_default)` sort key tuple.
+    """
+    kind = _param_field(p, "kind") or "POSITIONAL_OR_KEYWORD"
+    rank = _PARAM_KIND_ORDER.get(kind, 1)
+    has_pos_default = 1 if (rank in (0, 1) and p.get("default") is not None) else 0
+    return rank, has_pos_default
 
 
 def _format_param_list(
     params: typing.Sequence[typing.Mapping[str, JsonValue]],
     has_varargs: bool = False,
     is_method: bool = False,
+    sanitize_ident: bool = False,
 ) -> str:
     """Format a sequence of parameter definitions into a Python `.pyi` signature string.
 
@@ -116,18 +187,20 @@ def _format_param_list(
         params: Sequence of parameter dictionary definitions.
         has_varargs: Whether to append generic varargs if none are present.
         is_method: Whether this signature belongs to a method requiring `'self'`.
+        sanitize_ident: Whether to coerce non-Python operation parameter names into valid identifiers.
 
     Returns:
         Comma-separated parameter string for `def` statements.
     """
+    ordered_params = sorted(params, key=_param_sort_key)
     param_strs: list[str] = []
-    if is_method and not any(_param_field(p, "name") in ("self", "cls") for p in params):
+    if is_method and not any(_param_field(p, "name") in ("self", "cls") for p in ordered_params):
         param_strs.append("self")
 
     in_pos_only = False
     seen_star_or_vararg = False
 
-    for p in params:
+    for p in ordered_params:
         p_kind = _param_field(p, "kind")
         if in_pos_only and p_kind != "POSITIONAL_ONLY":
             param_strs.append("/")
@@ -141,7 +214,7 @@ def _format_param_list(
             param_strs.append("*")
             seen_star_or_vararg = True
 
-        param_strs.append(_format_single_param(p))
+        param_strs.append(_format_single_param(p, sanitize_ident=sanitize_ident))
 
     if in_pos_only:
         param_strs.append("/")
@@ -268,7 +341,8 @@ def _format_return_annotation(ret_val: JsonValue, fallback: str = "Incomplete") 
     Returns:
         Formatted `' -> <type>'` string.
     """
-    return f" -> {ret_val}" if ret_val and ret_val != "Any" else f" -> {fallback}"
+    raw_ret = str(ret_val) if ret_val is not None else None
+    return f" -> {_sanitize_type_annotation(raw_ret, fallback=fallback)}"
 
 
 def _render_callable_stub_lines(
@@ -277,6 +351,7 @@ def _render_callable_stub_lines(
     indent: str = "",
     is_method: bool = False,
     overload_fallback_ret: str = "Incomplete",
+    sanitize_ident: bool = False,
 ) -> list[str]:
     """Render `.pyi` stub lines (including `@typing.overload` variants) for a function or method.
 
@@ -286,13 +361,18 @@ def _render_callable_stub_lines(
         indent: Leading indentation prefix string.
         is_method: Whether to prepend `self` to parameter lists.
         overload_fallback_ret: Fallback return type for overloads without an explicit return type.
+        sanitize_ident: Whether to coerce non-Python operation parameter names into valid identifiers.
 
     Returns:
         List of formatted `.pyi` definition lines.
     """
     out: list[str] = []
     for ov in _extract_overload_dicts(item.get("overloads")):
-        ov_sig = _format_param_list(_extract_param_dicts(ov.get("params")), is_method=is_method)
+        ov_sig = _format_param_list(
+            _extract_param_dicts(ov.get("params")),
+            is_method=is_method,
+            sanitize_ident=sanitize_ident,
+        )
         ov_ret = _format_return_annotation(ov.get("returns_type"), fallback=overload_fallback_ret)
         out.append(f"{indent}@typing.overload")
         out.append(f"{indent}def {func_name}({ov_sig}){ov_ret}: ...")
@@ -301,6 +381,7 @@ def _render_callable_stub_lines(
         _extract_param_dicts(item.get("params")),
         has_varargs=bool(item.get("has_varargs", False)),
         is_method=is_method,
+        sanitize_ident=sanitize_ident,
     )
     ret_str = _format_return_annotation(item.get("returns_type"), fallback="Incomplete")
     out.append(f"{indent}def {func_name}({sig}){ret_str}: ...")
@@ -323,10 +404,12 @@ def _render_module_stub_lines(
     lines = ["import typing", "from _typeshed import Incomplete", ""]
     handled_classes: set[str] = set()
 
-    for obj_name, item in mod_items:
+    for raw_obj_name, item in mod_items:
         kind = str(item.get("kind") or "function")
+        is_non_python_op = kind in ("operation", "instruction")
+        obj_name = _sanitize_pyi_identifier(raw_obj_name, fallback="_op") if is_non_python_op else raw_obj_name
         if kind == "class":
-            handled_classes.add(obj_name)
+            handled_classes.add(raw_obj_name)
             lines.append(f"class {obj_name}:")
             lines.extend(
                 _render_callable_stub_lines(
@@ -337,11 +420,11 @@ def _render_module_stub_lines(
                     overload_fallback_ret="None",
                 )
             )
-            for m_name, m_item in mod_class_methods.get(obj_name, ()):
+            for m_name, m_item in mod_class_methods.get(raw_obj_name, ()):
                 lines.extend(_render_callable_stub_lines(m_name, m_item, indent="    ", is_method=True))
             lines.append("")
         else:
-            lines.extend(_render_callable_stub_lines(obj_name, item))
+            lines.extend(_render_callable_stub_lines(obj_name, item, sanitize_ident=is_non_python_op))
             lines.append("")
 
     for cls_name, methods in mod_class_methods.items():

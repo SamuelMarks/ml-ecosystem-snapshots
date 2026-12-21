@@ -96,7 +96,7 @@ def cmd_capture(args: argparse.Namespace) -> None:
             print(f"Warning: The following frameworks are unsupported and will be skipped: {', '.join(unsupported)}")
 
     import typing_extensions
-    from ml_switcheroo_ir.typeclasses.outcome import Err, Ok, Valid
+    from ml_switcheroo_types.typeclasses.outcome import Err, Ok, Valid
 
     from ml_ecosystem_snapshots.errors import format_snapshot_error
     from ml_ecosystem_snapshots.proofs import EnvelopeAndHydratedPhase, ProvenSnapshot, upgrade_to_hydrated

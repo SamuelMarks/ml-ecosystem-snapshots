@@ -12,7 +12,7 @@ import re
 import typing
 from enum import Enum
 
-from ml_switcheroo_ir.schema.ghost import (
+from ml_switcheroo_types.ghost import (
     GhostParam,
     GhostRef,
     IsaControlCodesSpec,
@@ -1097,6 +1097,7 @@ def collect_api(category: SemanticTier, include_nonpublic: bool = False) -> list
             [str(a) for a in arch] if isinstance(arch, list) else (str(arch) if arch is not None else None)
         )
         domain_metadata: dict[str, JsonValue] = {
+            "category": inst_data.category,
             "architecture": arch_json,
             "valid_architectures": list(valid_archs),
             "modifiers": list(parsed_modifiers),

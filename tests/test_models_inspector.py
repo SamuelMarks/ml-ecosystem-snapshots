@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 import pytest_mock
-from ml_switcheroo_ir.schema.ghost import GhostRef
+from ml_switcheroo_types.ghost import GhostRef
 
 from ml_ecosystem_snapshots.introspection.inspector import GhostInspector
 from ml_ecosystem_snapshots.introspection.runtime_boundary import LivePythonTarget
@@ -176,7 +176,7 @@ def test_ghost_inspector_aten_overload_and_factory_default(
     Args:
         mocker: Pytest mocker fixture.
     """
-    from ml_switcheroo_ir.typeclasses.outcome import Ok
+    from ml_switcheroo_types.typeclasses.outcome import Ok
 
     from ml_ecosystem_snapshots.c_extension_sig import build_c_extension_signature
 
@@ -268,7 +268,7 @@ def test_ghost_inspector_aten_none(mocker: pytest_mock.MockerFixture) -> None:
     Args:
         mocker: Pytest mocker fixture.
     """
-    from ml_switcheroo_ir.typeclasses.outcome import Err
+    from ml_switcheroo_types.typeclasses.outcome import Err
 
     from ml_ecosystem_snapshots.errors import CExtensionParseFault
 
@@ -296,7 +296,7 @@ def test_ghost_inspector_hydrate_variations() -> None:
     """Test GhostInspector.hydrate handles missing kind and pre-hydrated parameters."""
     import typing
 
-    from ml_switcheroo_ir.schema.ghost import GhostParam, ParameterKind
+    from ml_switcheroo_types.ghost import GhostParam, ParameterKind
 
     from ml_ecosystem_snapshots.models import JsonValue
 

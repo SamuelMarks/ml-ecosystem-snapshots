@@ -1,0 +1,6 @@
+operation: Add3
+variants:
+  nvidia_sass:
+    api: IADD3
+    args: {}
+std_args: []

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import pytest
-from ml_switcheroo_ir.typeclasses.outcome import Err, value_or
+from ml_switcheroo_types.typeclasses.outcome import Err, value_or
 
 from ml_ecosystem_snapshots.api import validate_snapshot_envelope
 from ml_ecosystem_snapshots.c_extension_sig import parse_c_sig_ast_arguments

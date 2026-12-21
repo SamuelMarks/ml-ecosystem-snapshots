@@ -5,7 +5,7 @@ from __future__ import annotations
 import sys
 
 import pytest
-from ml_switcheroo_ir.schema.ghost import ParameterKind
+from ml_switcheroo_types.ghost import ParameterKind
 
 from ml_ecosystem_snapshots.introspection.inspector import GhostInspector
 from ml_ecosystem_snapshots.models import JsonValue

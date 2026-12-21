@@ -1,0 +1,15 @@
+operation: NativeNorm
+variants:
+  paxml:
+    api: jax.numpy.linalg.norm
+    dispatch_rules: []
+    pack_as: Tuple
+    required_imports: []
+    args: {}
+  flax_nnx:
+    api: jax.numpy.linalg.norm
+    dispatch_rules: []
+    pack_as: Tuple
+    required_imports: []
+    args: {}
+std_args: []

@@ -1,0 +1,11 @@
+operation: Pop
+variants:
+  flax_nnx:
+    api: nnx.graph.pop
+    args:
+      filters: filters
+      node: node
+    dispatch_rules: []
+    pack_as: Tuple
+    required_imports: []
+std_args: []

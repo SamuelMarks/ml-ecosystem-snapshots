@@ -6,7 +6,7 @@ import typing
 
 import pydantic
 import typing_extensions
-from ml_switcheroo_ir.schema.ghost import GhostRef, SemanticTier
+from ml_switcheroo_types.ghost import GhostRef, SemanticTier
 
 from ml_ecosystem_snapshots.frameworks._base import (
     CollectorDomain,
@@ -251,6 +251,13 @@ _CANONICAL_COLLECTOR_SPECS: dict[str, tuple[str, str]] = {
     "rccl": ("nccl", "collect_api"),
     "flash_attention": ("flash_attention", "collect_api"),
     "flash_attn": ("flash_attention", "collect_api"),
+    "switcheroo_types": ("switcheroo_types", "collect_api"),
+    "ml_switcheroo_types": ("switcheroo_types", "collect_api"),
+    "switcheroo_custom": ("switcheroo_custom", "collect_api"),
+    "switcheroo_collective": ("switcheroo_collective", "collect_api"),
+    "switcheroo_quantization": ("switcheroo_quantization", "collect_api"),
+    "switcheroo_state": ("switcheroo_state", "collect_api"),
+    "switcheroo_odl": ("switcheroo_odl", "collect_api"),
 }
 
 _DOMAIN_COLLECTOR_SPECS: dict[str, tuple[str, CollectorDomain, str]] = {
@@ -273,6 +280,11 @@ _DOMAIN_COLLECTOR_SPECS: dict[str, tuple[str, CollectorDomain, str]] = {
     "html_dsl": ("html_dsl", CollectorDomain.DOCUMENT_DSL, "elements"),
     "latex_dsl": ("latex_dsl", CollectorDomain.DOCUMENT_DSL, "elements"),
     "tikz": ("tikz", CollectorDomain.DOCUMENT_DSL, "elements"),
+    "switcheroo_custom": ("switcheroo_custom", CollectorDomain.COMPILER_IR, "operations"),
+    "switcheroo_collective": ("switcheroo_collective", CollectorDomain.COMPILER_IR, "operations"),
+    "switcheroo_quantization": ("switcheroo_quantization", CollectorDomain.COMPILER_IR, "operations"),
+    "switcheroo_state": ("switcheroo_state", CollectorDomain.COMPILER_IR, "operations"),
+    "switcheroo_odl": ("switcheroo_odl", CollectorDomain.COMPILER_IR, "operations"),
 }
 
 DOMAIN_COLLECTORS: dict[str, DomainSnapshotCollector] = {
@@ -436,15 +448,57 @@ FRAMEWORK_PROVENANCE_METADATA: dict[str, ProvenanceMetadata] = {
     "flash_attn": ProvenanceMetadata(
         source_type="python_package", upstream_version="2.8.3", resolution_mode="static_spec"
     ),
-    # Live module version fallbacks
-    "ir": ProvenanceMetadata(
+    "switcheroo_custom": ProvenanceMetadata(
+        source_type="switcheroo_dialect_catalog",
         upstream_version="0.0.11",
+        resolution_mode="static_spec",
+        emit_in_envelope=True,
+    ),
+    "switcheroo_collective": ProvenanceMetadata(
+        source_type="switcheroo_dialect_catalog",
+        upstream_version="0.0.11",
+        resolution_mode="static_spec",
+        emit_in_envelope=True,
+    ),
+    "switcheroo_quantization": ProvenanceMetadata(
+        source_type="switcheroo_dialect_catalog",
+        upstream_version="0.0.11",
+        resolution_mode="static_spec",
+        emit_in_envelope=True,
+    ),
+    "switcheroo_state": ProvenanceMetadata(
+        source_type="switcheroo_dialect_catalog",
+        upstream_version="0.0.11",
+        resolution_mode="static_spec",
+        emit_in_envelope=True,
+    ),
+    "switcheroo_odl": ProvenanceMetadata(
+        source_type="switcheroo_dialect_catalog",
+        upstream_version="0.0.11",
+        resolution_mode="static_spec",
+        emit_in_envelope=True,
+    ),
+    # Live module version fallbacks
+    "switcheroo_types": ProvenanceMetadata(
+        upstream_version="0.0.2",
+        resolution_mode="live_module",
+        live_module="ml_switcheroo_types",
+        dist_name="ml-switcheroo-types",
+    ),
+    "ml_switcheroo_types": ProvenanceMetadata(
+        upstream_version="0.0.2",
+        resolution_mode="live_module",
+        live_module="ml_switcheroo_types",
+        dist_name="ml-switcheroo-types",
+    ),
+    "ir": ProvenanceMetadata(
+        upstream_version="0.0.12",
         resolution_mode="live_module",
         live_module="ml_switcheroo_ir",
         dist_name="ml-switcheroo-ir",
     ),
     "ml_switcheroo_ir": ProvenanceMetadata(
-        upstream_version="0.0.11",
+        upstream_version="0.0.12",
         resolution_mode="live_module",
         live_module="ml_switcheroo_ir",
         dist_name="ml-switcheroo-ir",
@@ -477,10 +531,10 @@ FRAMEWORK_PROVENANCE_METADATA: dict[str, ProvenanceMetadata] = {
     ),
     "bohrium": ProvenanceMetadata(upstream_version="0.13.0", resolution_mode="live_module", live_module="bohrium"),
     "onnx": ProvenanceMetadata(
-        upstream_version="1.23.2", resolution_mode="live_module", live_module="onnx", dist_name="onnx"
+        upstream_version="1.24.0", resolution_mode="live_module", live_module="onnx", dist_name="onnx"
     ),
     "onnx_spec": ProvenanceMetadata(
-        upstream_version="1.23.2", resolution_mode="live_module", live_module="onnx", dist_name="onnx"
+        upstream_version="1.24.0", resolution_mode="live_module", live_module="onnx", dist_name="onnx"
     ),
     # Package distribution aliases and Griffe static fallbacks
     "flax_nnx": ProvenanceMetadata(resolution_mode="pkg_alias", dist_name="flax"),

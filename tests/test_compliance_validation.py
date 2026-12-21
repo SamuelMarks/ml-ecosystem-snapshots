@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 import pytest_mock
-from ml_switcheroo_ir.typeclasses.outcome import Err, Ok
+from ml_switcheroo_types.typeclasses.outcome import Err, Ok
 
 from ml_ecosystem_snapshots.exceptions import raise_snapshot_boundary as raise_on_err
 
@@ -31,7 +31,7 @@ def test_align_namespace_exact_mapping() -> None:
 
 def test_score_compliance_sig_tuple_edge_cases() -> None:
     """Test compliance scoring with signature tuple matching and sanitized defaults."""
-    from ml_switcheroo_ir.schema.ghost import GhostParam, GhostRef, ParameterKind
+    from ml_switcheroo_types.ghost import GhostParam, GhostRef, ParameterKind
 
     from ml_ecosystem_snapshots.compliance import score_compliance
     from ml_ecosystem_snapshots.models import JsonValue
@@ -106,7 +106,7 @@ def test_score_compliance_sig_tuple_edge_cases() -> None:
 
 def test_score_compliance_varargs_fallback_special_cases() -> None:
     """Test compliance scoring enforces strict parameter comparison."""
-    from ml_switcheroo_ir.schema.ghost import GhostParam, GhostRef, ParameterKind
+    from ml_switcheroo_types.ghost import GhostParam, GhostRef, ParameterKind
 
     from ml_ecosystem_snapshots.compliance import score_compliance
     from ml_ecosystem_snapshots.models import JsonValue
@@ -604,7 +604,7 @@ def test_compliance_edge_branches(tmp_path: Path) -> None:
 
 def test_score_compliance_opaque_c_extensions() -> None:
     """Test opaque C-extension signature matching and strict rejection."""
-    from ml_switcheroo_ir.schema.ghost import GhostRef
+    from ml_switcheroo_types.ghost import GhostRef
 
     from ml_ecosystem_snapshots.compliance import score_compliance
     from ml_ecosystem_snapshots.models import JsonValue

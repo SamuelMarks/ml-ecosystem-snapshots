@@ -7,7 +7,7 @@ import types
 
 import pytest
 import pytest_mock
-from ml_switcheroo_ir.schema.ghost import SemanticTier
+from ml_switcheroo_types.ghost import SemanticTier
 
 import ml_ecosystem_snapshots.frameworks.cupy as cupy_fw
 import ml_ecosystem_snapshots.frameworks.dask as dask_fw

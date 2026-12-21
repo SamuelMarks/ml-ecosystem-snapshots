@@ -7,14 +7,14 @@ import logging
 import types
 import typing
 
-from ml_switcheroo_ir.schema.ghost import (
+from ml_switcheroo_types.ghost import (
     ExtendedGhostRef,
     GhostOverload,
     GhostParam,
     GhostPythonRef,
     GhostRef,
 )
-from ml_switcheroo_ir.typeclasses.outcome import Result
+from ml_switcheroo_types.typeclasses.outcome import Result
 
 from ml_ecosystem_snapshots.c_extension_sig import (
     CExtensionSignature,

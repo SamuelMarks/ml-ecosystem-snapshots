@@ -12,7 +12,7 @@ import types
 from unittest.mock import patch
 
 import pytest
-from ml_switcheroo_ir.schema.ghost import ParameterKind, SemanticTier
+from ml_switcheroo_types.ghost import ParameterKind, SemanticTier
 
 from ml_ecosystem_snapshots.api import extract_snapshot, get_pkg_version
 from ml_ecosystem_snapshots.cli import cmd_check_torchaudio

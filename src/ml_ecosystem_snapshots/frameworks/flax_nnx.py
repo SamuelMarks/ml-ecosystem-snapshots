@@ -13,7 +13,7 @@ import logging
 import types
 import typing
 
-from ml_switcheroo_ir.schema.ghost import GhostRef, SemanticTier
+from ml_switcheroo_types.ghost import GhostRef, SemanticTier
 
 from ml_ecosystem_snapshots.frameworks.jax import collect_api as jax_collect_api
 from ml_ecosystem_snapshots.introspection.inspector import GhostInspector

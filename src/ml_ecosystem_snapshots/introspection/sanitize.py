@@ -14,7 +14,7 @@ import typing
 
 import pydantic
 import typing_extensions
-from ml_switcheroo_ir.typeclasses.algebra import Endo, Monoid, endo_monoid
+from ml_switcheroo_types.typeclasses.algebra import Endo, Monoid, endo_monoid
 
 from ml_ecosystem_snapshots.exceptions import SnapshotError
 from ml_ecosystem_snapshots.introspection.runtime_boundary import (

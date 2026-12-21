@@ -149,7 +149,7 @@ def _fetch_upstream_dialect_ops(
         "llvm": ("LLVMIR", ["LLVMOps.td"]),
     }
 
-    from ml_switcheroo_ir.typeclasses.outcome import Ok
+    from ml_switcheroo_types.typeclasses.outcome import Ok
 
     for dialect_name, (d_cap, files) in dialect_map.items():
         subpath = f"{d_cap}" if d_cap == "LLVMIR" else f"{d_cap}/IR"

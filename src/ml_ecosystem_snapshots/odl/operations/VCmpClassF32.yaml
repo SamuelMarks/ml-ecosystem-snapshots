@@ -1,0 +1,7 @@
+operation: VCmpClassF32
+variants:
+  rdna:
+    api: v_cmp_class_f32
+    description: Auto-mapped instruction V_CMP_CLASS_F32
+    args: {}
+std_args: []

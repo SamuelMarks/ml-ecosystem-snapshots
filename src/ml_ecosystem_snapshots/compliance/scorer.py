@@ -4,17 +4,17 @@ from __future__ import annotations
 
 import typing
 
-from ml_switcheroo_ir.compliance import (
+from ml_switcheroo_types.diagnostics import (
     FILE_COMPLIANCE_MONOID,
     FileComplianceResult,
 )
-from ml_switcheroo_ir.schema.ghost import (
+from ml_switcheroo_types.ghost import (
     GhostParam,
     GhostPythonRef,
     GhostRef,
 )
-from ml_switcheroo_ir.typeclasses.algebra import NonEmpty
-from ml_switcheroo_ir.typeclasses.outcome import (
+from ml_switcheroo_types.typeclasses.algebra import NonEmpty
+from ml_switcheroo_types.typeclasses.outcome import (
     Invalid,
     Ok,
     Valid,

@@ -466,7 +466,7 @@ def test_scrape_amd_rdna_main_entrypoint(mocker: pytest_mock.MockerFixture) -> N
     import importlib.util
     import runpy
 
-    from ml_switcheroo_ir.typeclasses.outcome import Ok
+    from ml_switcheroo_types.typeclasses.outcome import Ok
 
     spec = importlib.util.find_spec("ml_ecosystem_snapshots.tools.scrape_amd_rdna")
     assert spec is not None and spec.origin is not None
@@ -485,7 +485,7 @@ def test_fetch_amdgpu_td_file_cache_and_network_edge_cases(monkeypatch: pytest.M
     """
     import os
 
-    from ml_switcheroo_ir.typeclasses.outcome import Err, Ok
+    from ml_switcheroo_types.typeclasses.outcome import Err, Ok
 
     monkeypatch.setattr("ml_ecosystem_snapshots.network_env.fetch_url", lambda _url: Ok("def V_ADD_F32;"))
 

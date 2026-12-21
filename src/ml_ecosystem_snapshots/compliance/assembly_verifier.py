@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 import typing
 
-from ml_switcheroo_ir.typeclasses.algebra import Monoid
+from ml_switcheroo_types.typeclasses.algebra import Monoid
 
 from ml_ecosystem_snapshots.compliance.models import SnippetComplianceReport
 from ml_ecosystem_snapshots.grounding.compiler import verify_mlir_op

@@ -9,8 +9,8 @@ import os
 import sys
 import typing
 
-from ml_switcheroo_ir.schema.ghost import GhostRef
-from ml_switcheroo_ir.typeclasses.outcome import Valid, value_or
+from ml_switcheroo_types.ghost import GhostRef
+from ml_switcheroo_types.typeclasses.outcome import Valid, value_or
 
 from ml_ecosystem_snapshots.compliance.models import NamespaceAlignmentRule
 from ml_ecosystem_snapshots.exceptions import raise_snapshot_boundary

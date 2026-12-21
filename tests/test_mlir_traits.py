@@ -10,7 +10,7 @@ from unittest import mock
 
 import pytest
 import pytest_mock
-from ml_switcheroo_ir.schema.ghost import SemanticTier
+from ml_switcheroo_types.ghost import SemanticTier
 
 from ml_ecosystem_snapshots.cli import cmd_check_mlir
 from ml_ecosystem_snapshots.frameworks import mlir
@@ -276,7 +276,7 @@ def test_mlir_collect_api(mocker: pytest_mock.MockerFixture) -> None:
     Args:
         mocker: Pytest mocker fixture.
     """
-    from ml_switcheroo_ir.schema.ghost import SemanticTier
+    from ml_switcheroo_types.ghost import SemanticTier
 
     # 1. Collect real
     refs = mlir.collect_api(SemanticTier.UTIL)
@@ -380,7 +380,7 @@ def test_validate_mlir_traits_edge_cases() -> None:
 
 def test_mlir_collect_api_variants() -> None:
     """Test collect_api envelope parsing with categories, dict operations, and list."""
-    from ml_switcheroo_ir.schema.ghost import SemanticTier
+    from ml_switcheroo_types.ghost import SemanticTier
 
     # 1. Envelope dict with non-list category
     mock_envelope = {

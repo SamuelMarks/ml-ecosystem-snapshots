@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import pytest
-from ml_switcheroo_ir.schema.ghost import GhostParam, GhostRef, ParameterKind
+from ml_switcheroo_types.ghost import GhostParam, GhostRef, ParameterKind
 
 from ml_ecosystem_snapshots.export import (
     export_llm_prompt_context,
@@ -232,7 +232,7 @@ def test_export_branches() -> None:
     assert py_type_to_proto(None) == "string"
     assert py_type_to_proto("") == "string"
 
-    from ml_switcheroo_ir.schema.ghost import GhostParam, GhostRef, ParameterKind
+    from ml_switcheroo_types.ghost import GhostParam, GhostRef, ParameterKind
 
     r = GhostRef(
         name="X",
@@ -281,7 +281,7 @@ def test_export_branches() -> None:
 
 def test_export_branches_more() -> None:
     """Verify Pydantic, OpenAPI, and JSON Schema export with keyword-only and variadic parameters."""
-    from ml_switcheroo_ir.schema.ghost import GhostParam, GhostRef
+    from ml_switcheroo_types.ghost import GhostParam, GhostRef
 
     from ml_ecosystem_snapshots.export import (
         to_json_schema,
@@ -569,7 +569,7 @@ def test_export_scoped_prompt_context() -> None:
 
 def test_export_extended_prompt_contexts_and_headers() -> None:
     """Test export_rdna_prompt_context, export_ptx_prompt_context, export_stablehlo_prompt_context, to_cpp_header, and to_typescript_interface."""
-    from ml_switcheroo_ir.schema.ghost import GhostParam, GhostRef, ParameterKind
+    from ml_switcheroo_types.ghost import GhostParam, GhostRef, ParameterKind
 
     from ml_ecosystem_snapshots.export import (
         export_ptx_prompt_context,
@@ -698,7 +698,7 @@ def test_export_extended_prompt_contexts_and_headers() -> None:
 
 def test_export_coverage_hardening() -> None:
     """Test edge cases across to_pydantic, to_protobuf, export_rdna_prompt_context, and export_ptx_prompt_context."""
-    from ml_switcheroo_ir.schema.ghost import GhostParam, GhostRef, ParameterKind
+    from ml_switcheroo_types.ghost import GhostParam, GhostRef, ParameterKind
 
     from ml_ecosystem_snapshots.export import (
         export_ptx_prompt_context,
@@ -829,7 +829,7 @@ def test_export_coverage_hardening() -> None:
 
 def test_export_scoped_and_constrained_prompt_context() -> None:
     """Test export_scoped_prompt_context, constrained parameter formatting, and no-docstring headers."""
-    from ml_switcheroo_ir.schema.ghost import GhostParam, GhostRef, ParameterKind
+    from ml_switcheroo_types.ghost import GhostParam, GhostRef, ParameterKind
 
     from ml_ecosystem_snapshots.export import (
         export_llm_prompt_context,

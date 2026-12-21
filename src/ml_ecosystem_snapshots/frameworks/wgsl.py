@@ -9,7 +9,7 @@ import json
 import logging
 
 import pydantic
-from ml_switcheroo_ir.schema.ghost import (
+from ml_switcheroo_types.ghost import (
     GhostRef,
     OperandDirection,
     SemanticTier,
@@ -113,7 +113,7 @@ CANONICAL_WGSL_OPS: list[CanonicalSsaOpSpec] = pydantic.TypeAdapter(list[Canonic
 
 
 def _load_wgsl_ops() -> list[CanonicalSsaOpSpec]:
-    """Load WGSL operation definitions from ml_switcheroo_ir schema or fallback registry.
+    """Load WGSL operation definitions from bundled framework schema or canonical fallback registry.
 
     Returns:
         List of WGSL operator specifications.
@@ -121,9 +121,9 @@ def _load_wgsl_ops() -> list[CanonicalSsaOpSpec]:
     try:
         import importlib.resources as pkg_resources
 
-        import ml_switcheroo_ir.schema as ir_schema
+        import ml_ecosystem_snapshots.catalogs as cat_pkg
 
-        fpath = pkg_resources.files(ir_schema).joinpath("wgsl_ops.json")
+        fpath = pkg_resources.files(cat_pkg).joinpath("wgsl_ops.json")
         with fpath.open("r", encoding="utf-8") as f:
             data: JsonValue = json.load(f)
             if isinstance(data, dict) and isinstance(data.get("ops"), list) and data["ops"]:

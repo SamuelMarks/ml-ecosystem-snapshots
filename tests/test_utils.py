@@ -66,7 +66,7 @@ def test_extract_c_extension_signatures(monkeypatch: pytest.MonkeyPatch) -> None
     Args:
         monkeypatch: Pytest monkeypatch fixture.
     """
-    from ml_switcheroo_ir.typeclasses.outcome import Err, Ok
+    from ml_switcheroo_types.typeclasses.outcome import Err, Ok
 
     def empty_doc() -> None:
         """Placeholder target with empty docstring."""
@@ -129,7 +129,7 @@ def test_extract_c_extension_signature_overloads(monkeypatch: pytest.MonkeyPatch
     Args:
         monkeypatch: Pytest monkeypatch fixture.
     """
-    from ml_switcheroo_ir.typeclasses.outcome import Ok
+    from ml_switcheroo_types.typeclasses.outcome import Ok
 
     def leading_empty() -> None:
         """Placeholder target with leading blank lines."""
@@ -190,7 +190,7 @@ def test_utils_branches(monkeypatch: pytest.MonkeyPatch) -> None:
     Args:
         monkeypatch: Pytest monkeypatch fixture.
     """
-    from ml_switcheroo_ir.typeclasses.outcome import Err
+    from ml_switcheroo_types.typeclasses.outcome import Err
 
     class Dummy:
         """Placeholder class whose `__doc__` is patched with whitespace."""
@@ -209,7 +209,7 @@ def test_normalize_c_sig_args_and_unparse_branches(
     Args:
         monkeypatch: Pytest monkeypatch fixture.
     """
-    from ml_switcheroo_ir.typeclasses.outcome import Err, Ok
+    from ml_switcheroo_types.typeclasses.outcome import Err, Ok
 
     raw = "Tensor a, *, /, *args, **kwargs, c: int, const Tensor& d = None, plain_arg, "
     normalized = normalize_c_sig_args(raw)

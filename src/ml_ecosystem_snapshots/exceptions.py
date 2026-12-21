@@ -12,8 +12,8 @@ from __future__ import annotations
 import typing
 
 import typing_extensions
-from ml_switcheroo_ir.typeclasses.algebra import NonEmpty
-from ml_switcheroo_ir.typeclasses.outcome import Err, Invalid, Ok, Result, Valid, Validation
+from ml_switcheroo_types.typeclasses.algebra import NonEmpty
+from ml_switcheroo_types.typeclasses.outcome import Err, Invalid, Ok, Result, Valid, Validation
 
 from ml_ecosystem_snapshots.errors import (
     SnapshotDomainError,

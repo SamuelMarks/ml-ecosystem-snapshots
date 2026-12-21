@@ -199,7 +199,7 @@ def test_no_decay_to_varargs_for_top_pytorch_ops(monkeypatch: pytest.MonkeyPatch
         assert [p.name for p in ref.params] == expected_param_names, f"Unexpected params for {api_path}"
         assert "inexact_signature" not in (ref.environment_tags or [])
         if api_path == "torch.add":
-            from ml_switcheroo_ir.schema.ghost import GhostRef
+            from ml_switcheroo_types.ghost import GhostRef
 
             assert ref.overloads is not None and len(ref.overloads) == 1
             ov0 = ref.overloads[0]
@@ -294,7 +294,7 @@ def test_dask_collector_filtering_and_submodule_traversal(monkeypatch: pytest.Mo
     import sys
     import types
 
-    from ml_switcheroo_ir.schema.ghost import SemanticTier
+    from ml_switcheroo_types.ghost import SemanticTier
 
     import ml_ecosystem_snapshots.frameworks.dask as dask_mod
 
@@ -358,7 +358,7 @@ def test_dask_collector_filtering_and_submodule_traversal(monkeypatch: pytest.Mo
 def test_dask_minimum_symbol_threshold() -> None:
     """Verify live Dask installation exposes >= 200 public endpoints across array and util tiers."""
     pytest.importorskip("dask.array")
-    from ml_switcheroo_ir.schema.ghost import SemanticTier
+    from ml_switcheroo_types.ghost import SemanticTier
 
     import ml_ecosystem_snapshots.frameworks.dask as dask_mod
 

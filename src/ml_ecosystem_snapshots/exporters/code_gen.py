@@ -5,7 +5,7 @@ from __future__ import annotations
 import ast
 import typing
 
-from ml_switcheroo_ir.schema.ghost import GhostParam, GhostRef
+from ml_switcheroo_types.ghost import GhostParam, GhostRef
 
 
 def _extract_ast_type_identifiers(annotation: str | None) -> list[str]:

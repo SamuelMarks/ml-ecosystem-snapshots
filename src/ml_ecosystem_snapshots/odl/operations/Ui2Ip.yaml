@@ -1,0 +1,6 @@
+operation: Ui2Ip
+variants:
+  nvidia_sass:
+    api: UI2IP
+    args: {}
+std_args: []

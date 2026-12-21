@@ -1,0 +1,6 @@
+operation: Movm
+variants:
+  nvidia_sass:
+    api: MOVM
+    args: {}
+std_args: []

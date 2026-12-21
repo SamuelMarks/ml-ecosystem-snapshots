@@ -127,6 +127,8 @@ artifacts = [
     "src/ml_ecosystem_snapshots/*.json.gz",
     "src/ml_ecosystem_snapshots/**/*.json",
     "src/ml_ecosystem_snapshots/**/*.json.gz",
+    "src/ml_ecosystem_snapshots/odl/*.yaml",
+    "src/ml_ecosystem_snapshots/odl/**/*.yaml",
 ]
 exclude = [
     "/.venv_311",
@@ -151,12 +153,16 @@ include = [
     "src/ml_ecosystem_snapshots/*.json.gz",
     "src/ml_ecosystem_snapshots/**/*.json",
     "src/ml_ecosystem_snapshots/**/*.json.gz",
+    "src/ml_ecosystem_snapshots/odl/*.yaml",
+    "src/ml_ecosystem_snapshots/odl/**/*.yaml",
 ]
 artifacts = [
     "src/ml_ecosystem_snapshots/*.json",
     "src/ml_ecosystem_snapshots/*.json.gz",
     "src/ml_ecosystem_snapshots/**/*.json",
     "src/ml_ecosystem_snapshots/**/*.json.gz",
+    "src/ml_ecosystem_snapshots/odl/*.yaml",
+    "src/ml_ecosystem_snapshots/odl/**/*.yaml",
 ]
 exclude = [
     "*.db",

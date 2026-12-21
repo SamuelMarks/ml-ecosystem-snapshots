@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 import pytest
 import pytest_mock
-from ml_switcheroo_ir.schema.ghost import GhostRef, SemanticTier
+from ml_switcheroo_types.ghost import GhostRef, SemanticTier
 
 from ml_ecosystem_snapshots.introspection.runtime_boundary import LivePythonTarget
 
@@ -381,7 +381,7 @@ def test_torch_collect_in_place_mutation_already_tagged(
     """
     import sys
 
-    from ml_switcheroo_ir.schema.ghost import SemanticTier
+    from ml_switcheroo_types.ghost import SemanticTier
 
     from ml_ecosystem_snapshots.frameworks import torch as torch_fw
     from ml_ecosystem_snapshots.introspection.inspector import GhostInspector
@@ -629,7 +629,7 @@ def test_tf_raw_ops_none_env_tags(mocker: pytest_mock.MockerFixture) -> None:
     """
     import types
 
-    from ml_switcheroo_ir.schema.ghost import GhostRef, SemanticTier
+    from ml_switcheroo_types.ghost import GhostRef, SemanticTier
 
     from ml_ecosystem_snapshots.frameworks import tensorflow as tf_fw
 
@@ -663,7 +663,7 @@ def test_tf_raw_ops_inspect_exception(mocker: pytest_mock.MockerFixture) -> None
     """
     import types
 
-    from ml_switcheroo_ir.schema.ghost import SemanticTier
+    from ml_switcheroo_types.ghost import SemanticTier
 
     from ml_ecosystem_snapshots.frameworks import tensorflow as tf_fw
 
@@ -690,7 +690,7 @@ def test_tf_collect_outer_exception(mocker: pytest_mock.MockerFixture) -> None:
     """
     import types
 
-    from ml_switcheroo_ir.schema.ghost import SemanticTier
+    from ml_switcheroo_types.ghost import SemanticTier
 
     from ml_ecosystem_snapshots.frameworks import tensorflow as tf_fw
 
@@ -869,7 +869,7 @@ def test_keras_collect_static_none_env_tags(mocker: pytest_mock.MockerFixture) -
     Args:
         mocker: Pytest mocker fixture.
     """
-    from ml_switcheroo_ir.schema.ghost import GhostRef, SemanticTier
+    from ml_switcheroo_types.ghost import GhostRef, SemanticTier
 
     from ml_ecosystem_snapshots.frameworks import keras as keras_fw
 
@@ -1147,7 +1147,7 @@ def test_jax_static_arg_metadata_none_environment_tags(
     """
     import sys
 
-    from ml_switcheroo_ir.schema.ghost import GhostParam, GhostRef, ParameterKind
+    from ml_switcheroo_types.ghost import GhostParam, GhostRef, ParameterKind
 
     from ml_ecosystem_snapshots.frameworks import jax as jax_fw
     from ml_ecosystem_snapshots.frameworks.jax import attach_jax_static_arg_metadata
@@ -1366,7 +1366,7 @@ def test_sklearn_collect(
     import sys
     import types
 
-    from ml_switcheroo_ir.schema.ghost import SemanticTier
+    from ml_switcheroo_types.ghost import SemanticTier
 
     from ml_ecosystem_snapshots.frameworks import sklearn as sklearn_fw
 
@@ -1455,7 +1455,7 @@ def test_sklearn_import_error(mocker: pytest_mock.MockerFixture) -> None:
     Args:
         mocker: Pytest mocker fixture.
     """
-    from ml_switcheroo_ir.schema.ghost import SemanticTier
+    from ml_switcheroo_types.ghost import SemanticTier
 
     from ml_ecosystem_snapshots.frameworks import sklearn as sklearn_fw
 
@@ -1478,7 +1478,7 @@ def test_sklearn_module_import_error(
     import sys
     import types
 
-    from ml_switcheroo_ir.schema.ghost import SemanticTier
+    from ml_switcheroo_types.ghost import SemanticTier
 
     from ml_ecosystem_snapshots.frameworks import sklearn as sklearn_fw
 
@@ -1627,7 +1627,7 @@ def test_numpy_collect(mocker: pytest_mock.MockerFixture) -> None:
     Args:
         mocker: Pytest mocker fixture.
     """
-    from ml_switcheroo_ir.schema.ghost import SemanticTier
+    from ml_switcheroo_types.ghost import SemanticTier
 
     import ml_ecosystem_snapshots.frameworks.numpy as np_shim
     from ml_ecosystem_snapshots.introspection.inspector import GhostInspector
@@ -1735,7 +1735,7 @@ def test_orbax_collect(mocker: pytest_mock.MockerFixture) -> None:
     Args:
         mocker: Pytest mocker fixture.
     """
-    from ml_switcheroo_ir.schema.ghost import SemanticTier
+    from ml_switcheroo_types.ghost import SemanticTier
 
     import ml_ecosystem_snapshots.frameworks.orbax_checkpoint as ocp_shim
     from ml_ecosystem_snapshots.introspection.inspector import GhostInspector
@@ -1839,7 +1839,7 @@ def test_pax_collect(mocker: pytest_mock.MockerFixture) -> None:
     Args:
         mocker: Pytest mocker fixture.
     """
-    from ml_switcheroo_ir.schema.ghost import SemanticTier
+    from ml_switcheroo_types.ghost import SemanticTier
 
     import ml_ecosystem_snapshots.frameworks.pax as pax_shim
     from ml_ecosystem_snapshots.introspection.inspector import GhostInspector
@@ -1934,7 +1934,7 @@ def test_triton_collect(mocker: pytest_mock.MockerFixture) -> None:
     """
     import importlib
 
-    from ml_switcheroo_ir.schema.ghost import SemanticTier
+    from ml_switcheroo_types.ghost import SemanticTier
 
     import ml_ecosystem_snapshots.frameworks.triton as triton_shim
 
@@ -2000,7 +2000,7 @@ def test_deepspeed_collect(mocker: pytest_mock.MockerFixture) -> None:
     """
     import importlib
 
-    from ml_switcheroo_ir.schema.ghost import SemanticTier
+    from ml_switcheroo_types.ghost import SemanticTier
 
     import ml_ecosystem_snapshots.frameworks.deepspeed as ds_shim
 
@@ -2078,7 +2078,7 @@ def test_onnxruntime_collect(mocker: pytest_mock.MockerFixture) -> None:
     """
     import importlib
 
-    from ml_switcheroo_ir.schema.ghost import SemanticTier
+    from ml_switcheroo_types.ghost import SemanticTier
 
     import ml_ecosystem_snapshots.frameworks.onnxruntime as ort_shim
 
@@ -2145,7 +2145,7 @@ def test_huggingface_collect(mocker: pytest_mock.MockerFixture) -> None:
     """
     import importlib
 
-    from ml_switcheroo_ir.schema.ghost import SemanticTier
+    from ml_switcheroo_types.ghost import SemanticTier
 
     import ml_ecosystem_snapshots.frameworks.huggingface as hf_shim
 
@@ -2221,7 +2221,7 @@ def test_maxtext_collect(mocker: pytest_mock.MockerFixture) -> None:
     Args:
         mocker: Pytest mocker fixture.
     """
-    from ml_switcheroo_ir.schema.ghost import SemanticTier
+    from ml_switcheroo_types.ghost import SemanticTier
 
     from ml_ecosystem_snapshots.frameworks import maxtext as maxtext_fw
 
@@ -2294,7 +2294,7 @@ def test_mlir_collect(mocker: pytest_mock.MockerFixture) -> None:
     Args:
         mocker: Pytest mocker fixture.
     """
-    from ml_switcheroo_ir.schema.ghost import SemanticTier
+    from ml_switcheroo_types.ghost import SemanticTier
 
     from ml_ecosystem_snapshots.frameworks import mlir as mlir_fw
 
@@ -2363,7 +2363,7 @@ def test_mlir_collect(mocker: pytest_mock.MockerFixture) -> None:
 
 def test_static_dsl_extractors() -> None:
     """Test static DSL extractors."""
-    from ml_switcheroo_ir.schema.ghost import SemanticTier
+    from ml_switcheroo_types.ghost import SemanticTier
 
     from ml_ecosystem_snapshots.frameworks import html_dsl, latex_dsl, nvidia_sass, tikz
 

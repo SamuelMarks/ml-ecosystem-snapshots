@@ -6,7 +6,7 @@ ml-ecosystem-snapshots
 [![Test Coverage](https://img.shields.io/badge/test%20coverage-100%25-brightgreen.svg)]()
 [![Docs](https://img.shields.io/badge/docs-100%25-brightgreen.svg)]()
 
-**ML Ecosystem Snapshots** is a core component of the **ml-switcheroo** ecosystem. It is a toolset designed to statically extract and formalize API signatures, compiler intermediate representations (IR), and hardware instruction set architectures (ISAs) into stable, serializable `GhostRef` schemas (as defined in `ml_switcheroo_ir`).
+**ML Ecosystem Snapshots** is a core component of the **ml-switcheroo** ecosystem. It is a toolset designed to statically extract and formalize API signatures, compiler intermediate representations (IR), and hardware instruction set architectures (ISAs) into stable, serializable `GhostRef` schemas (as defined in `ml_switcheroo_types`).
 
 By deeply introspecting libraries like PyTorch, JAX, TensorFlow, Keras, MLX, Triton, Core MLIR, StableHLO, NVIDIA SASS/PTX, and AMD RDNA without requiring heavy GPU drivers or native dependencies in downstream tools, this project acts as the foundational **"Ghost Mode"** layer for ML synthesis tools, compiler backends, and agentic anti-hallucination engines.
 

@@ -1,0 +1,6 @@
+operation: St
+variants:
+  nvidia_sass:
+    api: ST
+    args: {}
+std_args: []

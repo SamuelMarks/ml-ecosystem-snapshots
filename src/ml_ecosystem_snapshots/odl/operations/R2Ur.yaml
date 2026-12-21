@@ -1,0 +1,6 @@
+operation: R2Ur
+variants:
+  nvidia_sass:
+    api: R2UR
+    args: {}
+std_args: []

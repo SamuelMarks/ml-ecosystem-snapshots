@@ -1,0 +1,7 @@
+operation: VMaxminI32
+variants:
+  rdna:
+    api: v_maxmin_i32
+    description: Auto-mapped instruction V_MAXMIN_I32
+    args: {}
+std_args: []

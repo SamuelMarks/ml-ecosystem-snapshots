@@ -10,7 +10,7 @@ import types
 import typing
 from pathlib import Path
 
-from ml_switcheroo_ir.typeclasses.outcome import Err, Ok, Result
+from ml_switcheroo_types.typeclasses.outcome import Err, Ok, Result
 
 from ml_ecosystem_snapshots.errors import (
     OfflineNetworkFault,

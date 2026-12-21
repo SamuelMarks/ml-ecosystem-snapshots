@@ -8,6 +8,7 @@ from ml_ecosystem_snapshots.frameworks._base import (
     build_canonical_python_ops,
 )
 from ml_ecosystem_snapshots.frameworks.optax._optimizers import OPTAX_CORE_OPTIMIZER_DEFS
+from ml_ecosystem_snapshots.frameworks.optax._states_and_extras import OPTAX_EXTRA_OPTIMIZER_DEFS
 
 OPTAX_TRANSFORM_DEFS: list[CanonicalPythonOpTuple] = [
     # Composable Gradient Transformations & Wrappers
@@ -412,7 +413,9 @@ OPTAX_TRANSFORM_DEFS: list[CanonicalPythonOpTuple] = [
     ),
 ]
 
-_OPTAX_OPTIMIZER_DEFS: list[CanonicalPythonOpTuple] = OPTAX_CORE_OPTIMIZER_DEFS + OPTAX_TRANSFORM_DEFS
+_OPTAX_OPTIMIZER_DEFS: list[CanonicalPythonOpTuple] = (
+    OPTAX_CORE_OPTIMIZER_DEFS + OPTAX_TRANSFORM_DEFS + OPTAX_EXTRA_OPTIMIZER_DEFS
+)
 CANONICAL_OPTAX_OPTIMIZERS: list[CanonicalPythonOpSpec] = build_canonical_python_ops(_OPTAX_OPTIMIZER_DEFS)
 KNOWN_OPTAX_OPTIMIZERS: set[str] = {spec.name.lower() for spec in CANONICAL_OPTAX_OPTIMIZERS}
 

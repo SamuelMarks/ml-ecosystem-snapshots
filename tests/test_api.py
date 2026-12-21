@@ -16,7 +16,7 @@ import pytest
 from conftest import FakePackageBuilder
 from hatchling.metadata.core import ProjectMetadata
 from hatchling.plugin.manager import PluginManager
-from ml_switcheroo_ir.schema.ghost import GhostRef, SemanticTier
+from ml_switcheroo_types.ghost import GhostRef, SemanticTier
 
 import ml_ecosystem_snapshots
 from ml_ecosystem_snapshots.api import (
@@ -98,7 +98,7 @@ def test_extract_snapshot_and_extract_all(monkeypatch: pytest.MonkeyPatch) -> No
     Args:
         monkeypatch: Pytest monkeypatch fixture.
     """
-    from ml_switcheroo_ir.typeclasses.outcome import Err, Invalid, Ok, Valid
+    from ml_switcheroo_types.typeclasses.outcome import Err, Invalid, Ok, Valid
 
     from ml_ecosystem_snapshots.proofs import prove_envelope_valid
 
@@ -468,7 +468,7 @@ def test_get_pkg_version_live_modules_and_exhaustive_json_files(
 
 def test_validate_snapshot_envelope_and_provenance_metadata() -> None:
     """Verify `validate_snapshot_envelope`, hardware/DSL provenance metadata, and domain collector fallbacks."""
-    from ml_switcheroo_ir.typeclasses.outcome import Err
+    from ml_switcheroo_types.typeclasses.outcome import Err
 
     raise_on_err = raise_snapshot_boundary
 
@@ -552,7 +552,7 @@ def test_extract_snapshot_isolated_and_package_init(monkeypatch: pytest.MonkeyPa
     Args:
         monkeypatch: Pytest monkeypatch fixture.
     """
-    from ml_switcheroo_ir.typeclasses.outcome import Err, Ok, Valid
+    from ml_switcheroo_types.typeclasses.outcome import Err, Ok, Valid
 
     raise_on_err = raise_snapshot_boundary
 
@@ -606,6 +606,9 @@ def test_extract_snapshot_isolated_and_package_init(monkeypatch: pytest.MonkeyPa
         iso_proven = raise_snapshot_boundary(extract_snapshot_isolated("html_dsl"))
         assert str(iso_proven.target) == "html_dsl"
         assert "/custom/test/path" in captured_envs[0]["PYTHONPATH"]
+        mp.delenv("PYTHONPATH", raising=False)
+        iso_no_pypath = raise_snapshot_boundary(extract_snapshot_isolated("html_dsl"))
+        assert str(iso_no_pypath.target) == "html_dsl"
 
     sample_html = raise_validation_boundary(
         prove_envelope_valid({"target": "html_dsl", "version": "0.0.2", "categories": {}})
@@ -665,7 +668,7 @@ def test_write_snapshot_compression_and_streaming(
         tmp_path: Pytest temporary directory fixture.
         fake_package_builder: Typed fake-package builder fixture.
     """
-    from ml_switcheroo_ir.typeclasses.outcome import Err, Ok
+    from ml_switcheroo_types.typeclasses.outcome import Err, Ok
 
     raise_on_err = raise_snapshot_boundary
 

@@ -1,0 +1,6 @@
+operation: Ldl
+variants:
+  nvidia_sass:
+    api: LDL
+    args: {}
+std_args: []

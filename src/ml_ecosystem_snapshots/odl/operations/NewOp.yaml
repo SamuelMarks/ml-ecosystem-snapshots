@@ -1,0 +1,18 @@
+description: A new operation
+std_args:
+- is_variadic: false
+  kind: positional_or_keyword
+  name: x
+  type: Tensor
+variants:
+  mlir:
+    api: sparse_tensor.new
+    args: {}
+  mock_fw:
+    api: lib.op
+    dispatch_rules: []
+    pack_as: Tuple
+    required_imports: []
+    args: {}
+operation: NewOp
+type: function

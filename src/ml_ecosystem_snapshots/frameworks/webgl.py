@@ -7,7 +7,7 @@ matrix operations (matrixCompMult, transpose), and transcendental functions.
 from __future__ import annotations
 
 import pydantic
-from ml_switcheroo_ir.schema.ghost import (
+from ml_switcheroo_types.ghost import (
     GhostRef,
     OperandDirection,
     SemanticTier,

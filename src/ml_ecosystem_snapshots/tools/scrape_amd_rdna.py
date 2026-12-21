@@ -79,7 +79,7 @@ def fetch_td_file(filename: str, local_dir: str | None = None, use_cache: bool =
             pass
 
     url = f"{LLVM_REPO_BASE}/{filename}"
-    from ml_switcheroo_ir.typeclasses.outcome import Ok
+    from ml_switcheroo_types.typeclasses.outcome import Ok
 
     from ml_ecosystem_snapshots.network_env import fetch_url
 

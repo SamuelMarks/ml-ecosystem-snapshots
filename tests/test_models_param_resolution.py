@@ -5,8 +5,8 @@ from __future__ import annotations
 from unittest.mock import patch
 
 import pytest
-from ml_switcheroo_ir.schema.ghost import ParameterKind
-from ml_switcheroo_ir.typeclasses.outcome import Err, Ok
+from ml_switcheroo_types.ghost import ParameterKind
+from ml_switcheroo_types.typeclasses.outcome import Err, Ok
 
 from ml_ecosystem_snapshots.c_extension_sig import build_c_extension_signature
 from ml_ecosystem_snapshots.errors import CExtensionParseFault

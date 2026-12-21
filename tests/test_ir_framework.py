@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 import inspect
+import sys
 import typing
 
-import ml_switcheroo_ir as ir
+import ml_switcheroo_types as sw_types
 import pytest
-from ml_switcheroo_ir.schema.ghost import GhostRef, SemanticTier, SnapshotEnvelope
+from ml_switcheroo_types.ghost import GhostRef, SemanticTier, SnapshotEnvelope
 
 from ml_ecosystem_snapshots.api import (
     extract_snapshot,
@@ -20,6 +21,7 @@ from ml_ecosystem_snapshots.frameworks.ir import (
     collect_api,
     extract_ir_summary_doc,
     inspect_ir_symbol,
+    try_load_live_ir_module,
 )
 from ml_ecosystem_snapshots.introspection.runtime_boundary import (
     get_member_dict,
@@ -27,25 +29,31 @@ from ml_ecosystem_snapshots.introspection.runtime_boundary import (
 )
 
 
-def test_collect_api_categories() -> None:
-    """Test collect_api returns all expected IR v0.0.11 symbols in strict 1-to-1 parity."""
-    ir_members = get_member_dict(ir)
-    raw_all = ir_members.get("__all__")
-    assert isinstance(raw_all, list)
-    expected_public = {str(sym) for sym in raw_all if not str(sym).startswith("_")}
-    assert set(IR_EXPORTED_SYMBOLS) == expected_public
+def test_collect_api_categories_with_and_without_live_ir(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Test collect_api returns all 229 IR symbols both with and without live `ml_switcheroo_ir`.
+
+    Args:
+        monkeypatch: Pytest monkeypatch fixture.
+    """
     assert len(IR_EXPORTED_SYMBOLS) == 229
 
+    # 1. Default mode (live ml_switcheroo_ir when present, else Tier-0 + canonical fallback)
     for tier in (SemanticTier.ARRAY_API, SemanticTier.NEURAL, SemanticTier.UTIL):
         refs: list[GhostRef] = collect_api(tier)
         assert len(refs) == 229
-        names = {ref.name for ref in refs}
-        assert names == expected_public
-
+        assert {ref.name for ref in refs} == set(IR_EXPORTED_SYMBOLS)
         for ref in refs:
             assert ref.api_path == f"ml_switcheroo_ir.{ref.name}"
             assert ref.docstring is not None
             assert len(ref.docstring) > 0
+
+    # 2. Standalone Tier-1 mode with `ml_switcheroo_ir` uninstalled (`sys.modules['ml_switcheroo_ir'] = None`)
+    with monkeypatch.context() as mp:
+        mp.setitem(sys.modules, "ml_switcheroo_ir", None)
+        assert try_load_live_ir_module() is None
+        standalone_refs = collect_api(SemanticTier.NEURAL)
+        assert len(standalone_refs) == 229
+        assert {ref.name for ref in standalone_refs} == set(IR_EXPORTED_SYMBOLS)
 
 
 def test_collect_api_unsupported_category() -> None:
@@ -54,8 +62,13 @@ def test_collect_api_unsupported_category() -> None:
     assert refs == []
 
 
-def test_ir_graph_and_node_signatures() -> None:
-    """Test LogicalGraph, IRGraph, LogicalNode, and IRNode parameter parity."""
+def test_ir_graph_and_node_signatures(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Test LogicalGraph, IRGraph, LogicalNode, and IRNode parameter parity in standalone mode.
+
+    Args:
+        monkeypatch: Pytest monkeypatch fixture.
+    """
+    monkeypatch.setitem(sys.modules, "ml_switcheroo_ir", None)
     refs = collect_api(SemanticTier.ARRAY_API)
     ref_by_name: dict[str, GhostRef] = {ref.name: ref for ref in refs}
 
@@ -123,7 +136,6 @@ def test_ir_symbol_signatures_and_annotations() -> None:
     assert "graph" in topo_params
     assert topo_params["strict"].default == "False"
 
-    # Verify v0.0.9 Haskell-style typeclasses, NonEmpty, closed ADTs, frozen graphs, and proof witnesses
     for cls_sym in (
         "Ok",
         "Err",
@@ -199,22 +211,30 @@ def test_ir_symbol_signatures_and_annotations() -> None:
         assert len(ref_by_name[fn_or_pass].params) >= 1
 
 
-def test_extract_summary_doc_fallback(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Test _extract_summary_doc fallback when inspect.getdoc returns None.
+def test_extract_summary_doc_and_mock_live_module(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Test _extract_summary_doc fallback and live `ml_switcheroo_ir` override branch.
 
     Args:
         monkeypatch: Pytest monkeypatch fixture.
     """
+    import types
+
     monkeypatch.setattr(inspect, "getdoc", lambda _target: None)
-    assert extract_ir_summary_doc("Dummy", ir.LogicalGraph, "IR class") == "IR class Dummy."
+    assert extract_ir_summary_doc("Dummy", sw_types.TensorSpec, "IR class") == "IR class Dummy."
     unannotated_ref = inspect_ir_symbol("unannotated_fn", lambda alpha: alpha)
     assert unannotated_ref.kind == "function"
     assert unannotated_ref.returns_type is None
     assert [p.name for p in unannotated_ref.params] == ["alpha"]
 
+    fake_ir = types.ModuleType("ml_switcheroo_ir")
+    monkeypatch.setitem(sys.modules, "ml_switcheroo_ir", fake_ir)
+    assert try_load_live_ir_module() is fake_ir
+    refs_with_fake = collect_api(SemanticTier.NEURAL)
+    assert len(refs_with_fake) == 229
+
 
 def test_ir_v009_aliases_and_structural_protocols() -> None:
-    """Verify IRGraph, IRNode, and all structural protocols resolve and validate in the v0.0.9 IR snapshot."""
+    """Verify IRGraph, IRNode, and all structural protocols resolve and validate in the IR snapshot."""
     protocol_names = (
         "DTypeLikeProtocol",
         "DeviceLikeProtocol",
@@ -227,36 +247,39 @@ def test_ir_v009_aliases_and_structural_protocols() -> None:
         "ArrayBufferProtocol",
         "SubgraphLikeProtocol",
     )
-    ir_members = get_member_dict(ir)
-    assert ir_members["IRGraph"] is ir.LogicalGraph
-    assert ir_members["IRNode"] is ir.LogicalNode
-
+    types_members = get_member_dict(sw_types)
     refs_by_name = {ref.name: ref for ref in collect_api(SemanticTier.NEURAL)}
     for proto_name in protocol_names:
-        assert proto_name in ir_members
+        assert proto_name in types_members
         ref = refs_by_name[proto_name]
         assert ref.kind == "class"
         assert ref.api_path == f"ml_switcheroo_ir.{proto_name}"
         assert ref.docstring is not None and len(ref.docstring) > 0
 
     snap = raise_on_err(extract_snapshot("ir")).to_wire_dict()
-    assert snap.get("version") == "0.0.11"
+    assert snap.get("version") == "0.0.12"
     env = raise_on_err(validate_snapshot_envelope(snap))
     assert isinstance(env, SnapshotEnvelope)
-    assert env.version == "0.0.11"
+    assert env.version == "0.0.12"
     neural_names = {entry["name"] if isinstance(entry, dict) else entry.name for entry in env.categories["neural"]}
     for sym in ("IRGraph", "IRNode", "ProvenGraph", "Result", "Validation", "NonEmpty", *protocol_names):
         assert sym in neural_names
 
 
-def test_ir_live_signature_reflection_parity() -> None:
-    """Verify every callable GhostRef in frameworks/ir.py matches live ml_switcheroo_ir signatures."""
+def test_types_live_signature_reflection_parity(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Verify every shared GhostRef in frameworks/ir.py matches live ml_switcheroo_types signatures.
+
+    Args:
+        monkeypatch: Pytest monkeypatch fixture.
+    """
+    monkeypatch.setitem(sys.modules, "ml_switcheroo_ir", None)
     refs = collect_api(SemanticTier.NEURAL)
-    ir_members = get_member_dict(ir)
+    types_members = get_member_dict(sw_types)
     non_sig = {"CanonicalOpFamily", "DType", "DiagnosticSeverity", "IdentifierKind", "Ordering", "CyclicGraphError"}
     for ref in refs:
-        assert ref.name in ir_members, f"Missing symbol {ref.name} in ml_switcheroo_ir"
-        obj = ir_members[ref.name]
+        if ref.name not in types_members:
+            continue
+        obj = types_members[ref.name]
         if (
             ref.name in non_sig
             or typing.get_origin(obj) is not None
@@ -279,7 +302,7 @@ def test_ir_live_signature_reflection_parity() -> None:
 def test_extract_snapshot_ir_envelope() -> None:
     """Test end-to-end extraction and validation of the IR snapshot envelope."""
     snap = raise_on_err(extract_snapshot("ir")).to_wire_dict()
-    assert snap.get("version") == "0.0.11"
+    assert snap.get("version") == "0.0.12"
     assert "categories" in snap
     categories = snap["categories"]
     assert isinstance(categories, dict)
@@ -294,7 +317,7 @@ def test_extract_snapshot_ir_envelope() -> None:
 def test_get_pkg_version_ir() -> None:
     """Test get_pkg_version resolving 'ir' and 'ml_switcheroo_ir' versions."""
     ver_ir = get_pkg_version("ir")
-    assert ver_ir == "0.0.11"
+    assert ver_ir == "0.0.12"
 
     ver_sw = get_pkg_version("ml_switcheroo_ir")
     assert ver_sw == ver_ir
@@ -307,7 +330,6 @@ def test_ir_version_resolution_fallback(monkeypatch: pytest.MonkeyPatch) -> None
         monkeypatch: Pytest monkeypatch fixture.
     """
     import importlib.metadata
-    import sys
 
     monkeypatch.setitem(sys.modules, "ml_switcheroo_ir", None)
     ver = get_pkg_version("ir")
@@ -328,4 +350,4 @@ def test_ir_version_resolution_fallback(monkeypatch: pytest.MonkeyPatch) -> None
         raise RuntimeError("metadata missing")
 
     monkeypatch.setattr(importlib.metadata, "version", raise_meta_err)
-    assert get_pkg_version("ir") == "0.0.11"
+    assert get_pkg_version("ir") == "0.0.12"

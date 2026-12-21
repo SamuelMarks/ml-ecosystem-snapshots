@@ -7,7 +7,7 @@ import typing
 
 import pydantic
 import typing_extensions
-from ml_switcheroo_ir.schema.ghost import SnapshotEnvelope
+from ml_switcheroo_types.ghost import SnapshotEnvelope
 
 from ml_ecosystem_snapshots.compliance.models import ParamSignatureTuple
 from ml_ecosystem_snapshots.models import (

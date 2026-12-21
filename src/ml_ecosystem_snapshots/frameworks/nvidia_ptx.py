@@ -13,7 +13,7 @@ import os
 import re
 from enum import Enum
 
-from ml_switcheroo_ir.schema.ghost import (
+from ml_switcheroo_types.ghost import (
     GhostParam,
     GhostRef,
     ParameterKind,

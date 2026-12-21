@@ -6,7 +6,7 @@ import pathlib
 import sys
 
 import pytest
-from ml_switcheroo_ir.schema.ghost import GhostRef
+from ml_switcheroo_types.ghost import GhostRef
 
 from ml_ecosystem_snapshots.introspection.inspector import GhostInspector
 from ml_ecosystem_snapshots.introspection.static_parsers import clear_griffe_cache

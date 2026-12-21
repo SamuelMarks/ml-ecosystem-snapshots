@@ -12,7 +12,7 @@ import re
 import typing
 from enum import Enum
 
-from ml_switcheroo_ir.schema.ghost import (
+from ml_switcheroo_types.ghost import (
     GhostParam,
     GhostRef,
     ParameterKind,
@@ -740,6 +740,7 @@ def collect_api(category: SemanticTier, include_nonpublic: bool = False) -> list
         params = _build_rdna_operand_params(max_sig)
 
         domain_metadata: dict[str, JsonValue] = {
+            "category": inst_data.get("category"),
             "encoding": encoding,
             "architecture": arch,
             "valid_architectures": list(valid_archs),

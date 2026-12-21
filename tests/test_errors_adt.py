@@ -4,10 +4,10 @@ from __future__ import annotations
 
 import pytest
 import typing_extensions
-from ml_switcheroo_ir.errors import ShapeUnificationError
-from ml_switcheroo_ir.typeclasses.algebra import NonEmpty
-from ml_switcheroo_ir.typeclasses.outcome import Err, Invalid, Ok, Valid
-from ml_switcheroo_ir.types import TensorShape
+from ml_switcheroo_types.errors import ShapeUnificationError
+from ml_switcheroo_types.typeclasses.algebra import NonEmpty
+from ml_switcheroo_types.typeclasses.outcome import Err, Invalid, Ok, Valid
+from ml_switcheroo_types.types import TensorShape
 
 from ml_ecosystem_snapshots.errors import (
     SNAPSHOT_DOMAIN_ERROR_EQ,

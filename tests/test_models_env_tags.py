@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import sys
 
-from ml_switcheroo_ir.schema.ghost import GhostRef, ParameterKind
+from ml_switcheroo_types.ghost import GhostRef, ParameterKind
 
 from ml_ecosystem_snapshots.introspection.inspector import (
     FRAMEWORK_CAPABILITIES,

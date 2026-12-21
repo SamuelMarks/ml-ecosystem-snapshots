@@ -101,7 +101,7 @@ def test_parse_requirement_line_and_collect_wheel_specs(tmp_path: Path) -> None:
 
 
 def test_repo_requirements_contain_expected_github_release_wheels() -> None:
-    """Verify repository requirement files parse cleanly and pin ml-switcheroo-ir v0.0.11."""
+    """Verify repository requirement files parse cleanly and pin ml-switcheroo-types v0.0.2."""
     root = Path(__file__).resolve().parent.parent
     req_files = (
         root / "requirements.txt",
@@ -112,11 +112,11 @@ def test_repo_requirements_contain_expected_github_release_wheels() -> None:
     )
     for req_file in req_files:
         single_specs = {s.package_name: s for s in collect_wheel_specs([req_file])}
-        assert "ml-switcheroo-ir" in single_specs
-        assert single_specs["ml-switcheroo-ir"].tag == "v0.0.11"
+        assert "ml-switcheroo-types" in single_specs
+        assert single_specs["ml-switcheroo-types"].tag == "v0.0.2"
     specs = collect_wheel_specs(req_files)
     names = {spec.package_name for spec in specs}
-    assert "ml-switcheroo-ir" in names
+    assert "ml-switcheroo-types" in names
     assert "cdd" in names
 
 

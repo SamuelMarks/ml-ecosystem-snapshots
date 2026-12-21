@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import pydantic
-from ml_switcheroo_ir.validation.grounding import (
+from ml_switcheroo_types.diagnostics import (
     DiagnosticSeverity,
     GroundingDiagnostic,
     GroundingReport,

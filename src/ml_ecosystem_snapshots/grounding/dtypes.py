@@ -7,7 +7,7 @@ import typing
 
 import pydantic
 import typing_extensions
-from ml_switcheroo_ir.typeclasses.outcome import Err
+from ml_switcheroo_types.typeclasses.outcome import Err
 
 from ml_ecosystem_snapshots.introspection.torch_inspector import STANDARD_ENUM_MAP
 from ml_ecosystem_snapshots.models import JsonValue, json_dict_or_empty
@@ -610,7 +610,7 @@ def coerce_ir_attribute_to_json(val: AttributeValue) -> JsonValue:
     Returns:
         JSON-compatible scalar, list, or dictionary value.
     """
-    from ml_switcheroo_ir.types import DType, TensorSpec
+    from ml_switcheroo_types.types import DType, TensorSpec
 
     out: JsonValue
     if isinstance(val, DType):
@@ -634,7 +634,7 @@ def coerce_ir_attribute_to_json(val: AttributeValue) -> JsonValue:
 
 
 if typing.TYPE_CHECKING:
-    from ml_switcheroo_ir.types import AttributeValue, TensorSpec
+    from ml_switcheroo_types.types import AttributeValue, TensorSpec
 
 
 __all__ = [

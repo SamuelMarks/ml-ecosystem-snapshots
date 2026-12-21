@@ -1,0 +1,9 @@
+operation: bias_v
+variants:
+  flax_nnx:
+    api: nnx.nn.linear.LinearGeneral.bias
+    args: {}
+    dispatch_rules: []
+    pack_as: Tuple
+    required_imports: []
+std_args: []

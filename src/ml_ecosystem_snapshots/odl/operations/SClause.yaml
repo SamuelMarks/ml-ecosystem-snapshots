@@ -1,0 +1,7 @@
+operation: SClause
+variants:
+  rdna:
+    api: s_clause
+    description: Auto-mapped instruction S_CLAUSE
+    args: {}
+std_args: []

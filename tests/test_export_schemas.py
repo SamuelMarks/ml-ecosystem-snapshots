@@ -6,7 +6,7 @@ Protobuf structured type mapping and enum preservation, and Scoped LLM prompt co
 
 from __future__ import annotations
 
-from ml_switcheroo_ir.schema.ghost import GhostParam, GhostRef, ParameterKind
+from ml_switcheroo_types.ghost import GhostParam, GhostRef, ParameterKind
 
 from ml_ecosystem_snapshots.export import (
     COMMON_HALLUCINATION_GUARDS,

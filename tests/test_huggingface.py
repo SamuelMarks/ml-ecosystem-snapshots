@@ -5,7 +5,7 @@ from __future__ import annotations
 from unittest.mock import MagicMock, patch
 
 import pytest
-from ml_switcheroo_ir.schema.ghost import SemanticTier
+from ml_switcheroo_types.ghost import SemanticTier
 
 from ml_ecosystem_snapshots.frameworks.huggingface import (
     collect_diffusers,
@@ -61,7 +61,7 @@ def test_collect_transformers() -> None:
         patch("importlib.import_module", return_value=mock_mod),
         patch("ml_ecosystem_snapshots.frameworks.huggingface.GhostInspector") as MockInspector,
     ):
-        from ml_switcheroo_ir.schema.ghost import GhostRef
+        from ml_switcheroo_types.ghost import GhostRef
 
         MockInspector.return_value.inspect.side_effect = lambda obj, path: GhostRef(
             name=path.split(".")[-1],
@@ -106,7 +106,7 @@ def test_collect_diffusers() -> None:
         patch("importlib.import_module", return_value=mock_mod),
         patch("ml_ecosystem_snapshots.frameworks.huggingface.GhostInspector") as MockInspector,
     ):
-        from ml_switcheroo_ir.schema.ghost import GhostRef
+        from ml_switcheroo_types.ghost import GhostRef
 
         MockInspector.return_value.inspect.side_effect = lambda obj, path: GhostRef(
             name=path.split(".")[-1],
@@ -137,7 +137,7 @@ def test_collect_tokenizers() -> None:
         patch("importlib.import_module", return_value=mock_mod),
         patch("ml_ecosystem_snapshots.frameworks.huggingface.GhostInspector") as MockInspector,
     ):
-        from ml_switcheroo_ir.schema.ghost import GhostRef
+        from ml_switcheroo_types.ghost import GhostRef
 
         MockInspector.return_value.inspect.side_effect = lambda obj, path: GhostRef(
             name=path.split(".")[-1],

@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 from conftest import FakePackageBuilder
-from ml_switcheroo_ir.schema.ghost import GhostParam, GhostRef, ParameterKind, SemanticTier
+from ml_switcheroo_types.ghost import GhostParam, GhostRef, ParameterKind, SemanticTier
 
 from ml_ecosystem_snapshots.frameworks import (
     amd_rdna,

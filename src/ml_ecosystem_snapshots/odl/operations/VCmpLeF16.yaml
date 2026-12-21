@@ -1,0 +1,7 @@
+operation: VCmpLeF16
+variants:
+  rdna:
+    api: v_cmp_le_f16
+    description: Auto-mapped instruction V_CMP_LE_F16
+    args: {}
+std_args: []

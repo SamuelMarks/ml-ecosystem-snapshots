@@ -13,7 +13,7 @@ import re
 import typing
 from enum import Enum
 
-from ml_switcheroo_ir.schema.ghost import (
+from ml_switcheroo_types.ghost import (
     GhostParam,
     GhostRef,
     ParameterKind,
@@ -780,6 +780,7 @@ def _load_mlir_exhaustive() -> list[GhostRef]:
 
         domain_metadata: dict[str, JsonValue] = {
             "dialect": op.get("dialect"),
+            "dialect_tier": op.get("dialect_tier", "core"),
             "traits": list(traits),
             "regions": op.get("regions", []),
         }

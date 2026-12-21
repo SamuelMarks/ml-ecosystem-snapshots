@@ -1,5 +1,6 @@
 recursive-include src/ml_ecosystem_snapshots *.json
 recursive-include src/ml_ecosystem_snapshots *.json.gz
+recursive-include src/ml_ecosystem_snapshots/odl *.yaml
 recursive-exclude * *.db
 recursive-exclude * *.db-*
 recursive-exclude * *.db-journal

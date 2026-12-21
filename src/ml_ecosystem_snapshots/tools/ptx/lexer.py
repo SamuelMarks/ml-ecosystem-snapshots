@@ -5,7 +5,7 @@ from __future__ import annotations
 import os
 import re
 
-from ml_switcheroo_ir.typeclasses.outcome import value_or
+from ml_switcheroo_types.typeclasses.outcome import value_or
 
 from ml_ecosystem_snapshots.network_env import fetch_url
 

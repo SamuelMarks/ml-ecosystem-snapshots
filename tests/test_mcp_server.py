@@ -12,7 +12,7 @@ from unittest import mock
 
 import pytest
 import pytest_mock
-from ml_switcheroo_ir.typeclasses.outcome import Err, Ok
+from ml_switcheroo_types.typeclasses.outcome import Err, Ok
 
 from ml_ecosystem_snapshots.exceptions import raise_snapshot_boundary as raise_on_err
 from ml_ecosystem_snapshots.index import IndexedSymbolRecord

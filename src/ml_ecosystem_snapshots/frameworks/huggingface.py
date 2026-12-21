@@ -5,7 +5,7 @@ from __future__ import annotations
 import inspect
 import typing
 
-from ml_switcheroo_ir.schema.ghost import (
+from ml_switcheroo_types.ghost import (
     GhostParam,
     GhostRef,
     ParameterKind,

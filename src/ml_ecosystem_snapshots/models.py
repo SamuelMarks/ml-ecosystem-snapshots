@@ -2,201 +2,94 @@
 
 Ghost Core: Introspection Abstraction Layer.
 
-This module provides deeply immutable data structures and total `Result`-returning
-JSON guards required to decouple framework analysis from the live environment.
+Re-exports Tier-0 Ghost Protocol models from `ml_switcheroo_types` and provides
+total `Result`-returning JSON guards decoupling framework analysis from live environments.
 """
 
 from __future__ import annotations
 
-import enum
 import typing
 
 import pydantic
 import typing_extensions
-from ml_switcheroo_ir.schema.ghost import (
+from ml_switcheroo_types.ghost import (
+    SCHEMA_VERSION as SCHEMA_VERSION,
+)
+from ml_switcheroo_types.ghost import (
+    CanonicalAttrSpec as CanonicalAttrSpec,
+)
+from ml_switcheroo_types.ghost import (
+    CanonicalOpSpec as CanonicalOpSpec,
+)
+from ml_switcheroo_types.ghost import (
     ExtendedGhostParam as ExtendedGhostParam,
 )
-from ml_switcheroo_ir.schema.ghost import (
+from ml_switcheroo_types.ghost import (
     ExtendedGhostRef as ExtendedGhostRef,
 )
-from ml_switcheroo_ir.schema.ghost import (
+from ml_switcheroo_types.ghost import (
     GhostInstructionRef as GhostInstructionRef,
 )
-from ml_switcheroo_ir.schema.ghost import (
+from ml_switcheroo_types.ghost import (
     GhostIsaRef as GhostIsaRef,
 )
-from ml_switcheroo_ir.schema.ghost import (
+from ml_switcheroo_types.ghost import (
     GhostMlirRef as GhostMlirRef,
 )
-from ml_switcheroo_ir.schema.ghost import (
+from ml_switcheroo_types.ghost import (
     GhostOperationRef as GhostOperationRef,
 )
-from ml_switcheroo_ir.schema.ghost import (
+from ml_switcheroo_types.ghost import (
     GhostOverload as GhostOverload,
 )
-from ml_switcheroo_ir.schema.ghost import (
+from ml_switcheroo_types.ghost import (
     GhostParam as GhostParam,
 )
-from ml_switcheroo_ir.schema.ghost import (
+from ml_switcheroo_types.ghost import (
     GhostPythonRef as GhostPythonRef,
 )
-from ml_switcheroo_ir.schema.ghost import (
+from ml_switcheroo_types.ghost import (
     GhostRef as GhostRef,
 )
-from ml_switcheroo_ir.schema.ghost import (
+from ml_switcheroo_types.ghost import (
     GhostResult as GhostResult,
 )
-from ml_switcheroo_ir.schema.ghost import (
+from ml_switcheroo_types.ghost import (
     IRParameterRole as IRParameterRole,
 )
-from ml_switcheroo_ir.schema.ghost import (
+from ml_switcheroo_types.ghost import (
+    IsaInstructionRecordModel as IsaInstructionRecordModel,
+)
+from ml_switcheroo_types.ghost import (
     OperandDirection as OperandDirection,
 )
-from ml_switcheroo_ir.schema.ghost import (
+from ml_switcheroo_types.ghost import (
     ParameterKind as ParameterKind,
 )
-from ml_switcheroo_ir.schema.ghost import (
+from ml_switcheroo_types.ghost import (
+    RawParamSpec as RawParamSpec,
+)
+from ml_switcheroo_types.ghost import (
     SnapshotEnvelope as SnapshotEnvelope,
 )
-from ml_switcheroo_ir.typeclasses.outcome import Err, Ok, Result, value_or
-from ml_switcheroo_ir.types import JsonScalar as ScalarValue
+from ml_switcheroo_types.ghost import (
+    SnapshotSymbolModel as SnapshotSymbolModel,
+)
+from ml_switcheroo_types.ghost import (
+    SymbolKind as SymbolKind,
+)
+from ml_switcheroo_types.ghost import (
+    TableGenRecordModel as TableGenRecordModel,
+)
+from ml_switcheroo_types.protocols import (
+    WireSerializableProtocol as WireSerializableProtocol,
+)
+from ml_switcheroo_types.typeclasses.outcome import Err, Ok, Result, value_or
+from ml_switcheroo_types.types import JsonScalar as ScalarValue
 
 from ml_ecosystem_snapshots.errors import SnapshotEnvelopeFault
 
 JsonValue: typing_extensions.TypeAlias = pydantic.JsonValue
-
-SCHEMA_VERSION: typing.Final[str] = "2.0.0"
-
-
-@typing.runtime_checkable
-class WireSerializableProtocol(typing.Protocol):
-    """Protocol for verified snapshot wrappers exposing a deterministic wire dictionary."""
-
-    def to_wire_dict(self) -> dict[str, JsonValue]:
-        """Project this verified snapshot wrapper into a JSON-serializable wire dictionary.
-
-        Returns:
-            JSON-serializable snapshot dictionary.
-        """
-        ...
-
-
-class SymbolKind(str, enum.Enum):
-    """Canonical symbol kind enumeration for `GhostRef.kind` across Python, IR, ISA, runtime, and DSL domains."""
-
-    FUNCTION = "function"
-    CLASS = "class"
-    METHOD = "method"
-    OPERATION = "operation"
-    INSTRUCTION = "instruction"
-    COLLECTIVE = "collective"
-    ELEMENT = "element"
-
-
-class RawParamSpec(pydantic.BaseModel):
-    """Typed specification for a raw canonical parameter entry."""
-
-    model_config = pydantic.ConfigDict(extra="forbid", frozen=True)
-
-    name: str
-    kind: str = "POSITIONAL_OR_KEYWORD"
-    default: str | None = None
-    annotation: str | None = None
-    type: str | None = None
-    description: str | None = None
-    direction: str | None = None
-    role: str | None = None
-
-
-class CanonicalAttrSpec(pydantic.BaseModel):
-    """Typed specification for an attribute inside a canonical operation."""
-
-    model_config = pydantic.ConfigDict(extra="forbid", frozen=True)
-
-    name: str
-    type: str = "any"
-    required: bool = False
-    default: ScalarValue | tuple[ScalarValue, ...] = None
-    options: tuple[ScalarValue, ...] | None = None
-
-
-class CanonicalOpSpec(pydantic.BaseModel):
-    """Typed specification for a canonical fallback operation or instruction."""
-
-    model_config = pydantic.ConfigDict(extra="forbid", frozen=True)
-
-    name: str = ""
-    mnemonic: str = ""
-    api_path: str = ""
-    kind: str = "function"
-    params: tuple[RawParamSpec, ...] = ()
-    inputs: tuple[str, ...] = ()
-    outputs: tuple[str, ...] = ()
-    attributes: tuple[CanonicalAttrSpec, ...] = ()
-    docstring: str | None = None
-    description: str | None = None
-    category: str | None = None
-    submodule: str | None = None
-    address_space: str | None = None
-
-
-class SnapshotSymbolModel(ExtendedGhostRef):
-    """Immutable runtime-validated snapshot symbol model extending `ExtendedGhostRef`."""
-
-    model_config = pydantic.ConfigDict(extra="allow", frozen=True)
-
-    kwargs: tuple[str, ...] = ()
-
-
-class IsaInstructionRecordModel(pydantic.BaseModel):
-    """Immutable runtime-validated hardware ISA instruction record (NVIDIA SASS, PTX, AMD RDNA)."""
-
-    model_config = pydantic.ConfigDict(extra="allow", frozen=True)
-
-    mnemonic: str = ""
-    category: str = ""
-    description: str = ""
-    encoding: str | None = None
-    architecture: str | tuple[str, ...] | None = None
-    min_sm: str | None = None
-    modifiers: tuple[str, ...] = ()
-    operands: tuple[JsonValue, ...] = ()
-    supported_types: tuple[str, ...] = ()
-    vector_widths: tuple[str, ...] = ()
-    state_spaces: tuple[str, ...] = ()
-    scopes: tuple[str, ...] = ()
-
-
-class TableGenRecordModel(pydantic.BaseModel):
-    """Immutable runtime-validated MLIR / StableHLO TableGen operation record."""
-
-    model_config = pydantic.ConfigDict(extra="allow", frozen=True)
-
-    api_path: str = ""
-    name: str = ""
-    class_name: str = ""
-    dialect: str = ""
-    kind: str = "function"
-    is_public: bool = True
-    has_varargs: bool = False
-    environment_tags: tuple[str, ...] = ()
-    aliases: tuple[str, ...] = ()
-    overloads: tuple[dict[str, JsonValue], ...] = ()
-    params: tuple[dict[str, JsonValue], ...] = ()
-    operands: tuple[dict[str, JsonValue], ...] = ()
-    attributes: tuple[dict[str, JsonValue], ...] = ()
-    results: tuple[dict[str, JsonValue], ...] = ()
-    returns_type: str | None = None
-    returns_description: str | None = None
-    raises: tuple[str, ...] = ()
-    docstring: str | None = None
-    description: str | None = None
-    summary: str | None = None
-    traits: tuple[str, ...] = ()
-    regions: tuple[dict[str, JsonValue] | str, ...] = ()
-    verification_rules: dict[str, JsonValue] = pydantic.Field(default_factory=dict)
-    region_signatures: dict[str, JsonValue] = pydantic.Field(default_factory=dict)
-    assembly_format: str | None = None
 
 
 def ensure_json_dict(

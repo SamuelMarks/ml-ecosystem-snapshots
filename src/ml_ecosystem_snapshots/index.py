@@ -178,6 +178,12 @@ def init_db(db_path: str | None = None) -> sqlite3.Connection:
         )
         conn.execute(
             """
+            CREATE INDEX IF NOT EXISTS idx_symbols_file_path
+            ON symbols(file_path)
+            """
+        )
+        conn.execute(
+            """
             CREATE VIRTUAL TABLE IF NOT EXISTS symbols_fts USING fts5(
                 api_path,
                 name,
@@ -376,36 +382,36 @@ def _store_indexed_symbols(
         )
         old_rows = cur.fetchall()
         if old_rows:
-            for r in old_rows:
-                cur.execute(
-                    "INSERT INTO symbols_fts(symbols_fts, rowid, api_path, name, docstring) VALUES('delete', ?, ?, ?, ?)",
-                    (r["id"], r["api_path"], r["name"], r["docstring"]),
-                )
+            cur.executemany(
+                "INSERT INTO symbols_fts(symbols_fts, rowid, api_path, name, docstring) VALUES('delete', ?, ?, ?, ?)",
+                [(r["id"], r["api_path"], r["name"], r["docstring"]) for r in old_rows],
+            )
             cur.execute("DELETE FROM symbols WHERE file_path = ?", (json_path,))
 
-        inserted = 0
+        rows_to_insert: list[tuple[str, str, str, str, str, str, str, str]] = []
         for item in items:
             api_path = str(item.get("api_path") or item.get("name") or item.get("mnemonic") or "")
             name = str(item.get("name") or item.get("mnemonic") or api_path.split(".")[-1])
             kind = str(item.get("kind", "function"))
             doc = str(item.get("docstring") or "")
-            raw_json = json.dumps(item)
+            rows_to_insert.append((json_path, framework, version, api_path, name, kind, doc, json.dumps(item)))
 
-            cur.execute(
+        if rows_to_insert:
+            cur.executemany(
                 """
                 INSERT INTO symbols (file_path, framework, version, api_path, name, kind, docstring, json_data)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?)
                 """,
-                (json_path, framework, version, api_path, name, kind, doc, raw_json),
+                rows_to_insert,
             )
             cur.execute(
                 """
                 INSERT INTO symbols_fts (rowid, api_path, name, docstring)
-                VALUES (?, ?, ?, ?)
+                SELECT id, api_path, name, docstring FROM symbols WHERE file_path = ?
                 """,
-                (cur.lastrowid, api_path, name, doc),
+                (json_path,),
             )
-            inserted += 1
+        inserted = len(rows_to_insert)
 
         cur.execute(
             """

@@ -9,8 +9,8 @@ import typing
 
 import pydantic
 import typing_extensions
-from ml_switcheroo_ir.schema.ghost import ParameterKind
-from ml_switcheroo_ir.typeclasses.outcome import Result
+from ml_switcheroo_types.ghost import ParameterKind
+from ml_switcheroo_types.typeclasses.outcome import Result
 
 from ml_ecosystem_snapshots.c_extension_sig import (
     CExtensionSignature,

@@ -6,7 +6,7 @@ import typing
 
 import pytest
 import pytest_mock
-from ml_switcheroo_ir.schema.ghost import GhostParam, GhostRef, ParameterKind
+from ml_switcheroo_types.ghost import GhostParam, GhostRef, ParameterKind
 
 from ml_ecosystem_snapshots.introspection.inspector import GhostInspector
 from ml_ecosystem_snapshots.introspection.runtime_boundary import LivePythonTarget
@@ -123,7 +123,7 @@ def test_ghost_inspector_c_extension(mocker: pytest_mock.MockerFixture) -> None:
 
 def test_ghost_inspector_hydrate() -> None:
     """Verify ghost inspector hydrate behavior."""
-    from ml_switcheroo_ir.typeclasses.outcome import Err
+    from ml_switcheroo_types.typeclasses.outcome import Err
 
     from ml_ecosystem_snapshots.exceptions import raise_snapshot_boundary as raise_on_err
     from ml_ecosystem_snapshots.models import JsonValue
@@ -775,7 +775,7 @@ def test_ghost_inspector_c_ext_overloads_with_literal_and_standard_enum(
     """
     mocker.patch("inspect.signature", side_effect=ValueError)
 
-    from ml_switcheroo_ir.typeclasses.outcome import Ok
+    from ml_switcheroo_types.typeclasses.outcome import Ok
 
     from ml_ecosystem_snapshots.c_extension_sig import CExtensionSignature, ParsedParamTuple
 
@@ -1008,7 +1008,7 @@ def test_ghost_inspector_griffe_param_not_in_cdd(
 
 def test_ensure_json_dict_and_list() -> None:
     """Verify `ensure_json_dict`, `ensure_json_list`, and `ensure_present` return total `Ok` / `Err(SnapshotEnvelopeFault)`."""
-    from ml_switcheroo_ir.typeclasses.outcome import Err, Ok
+    from ml_switcheroo_types.typeclasses.outcome import Err, Ok
 
     from ml_ecosystem_snapshots.errors import SnapshotEnvelopeFault
     from ml_ecosystem_snapshots.models import ensure_json_dict, ensure_json_list, ensure_present

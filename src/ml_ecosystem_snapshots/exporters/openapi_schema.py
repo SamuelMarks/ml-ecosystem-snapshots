@@ -6,7 +6,7 @@ import typing
 from collections import OrderedDict
 
 import pydantic
-from ml_switcheroo_ir.schema.ghost import GhostRef
+from ml_switcheroo_types.ghost import GhostRef
 
 from ml_ecosystem_snapshots.models import JsonValue
 

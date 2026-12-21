@@ -73,7 +73,7 @@ def test_cmd_check(
         reference_prefix="r_pref",
     )
 
-    from ml_switcheroo_ir.typeclasses.outcome import Ok
+    from ml_switcheroo_types.typeclasses.outcome import Ok
 
     mock_extract = mocker.patch(
         "ml_ecosystem_snapshots.compliance.extract_target_refs",
@@ -149,7 +149,7 @@ def test_cmd_check_pagination(
         reference_prefix="r_pref",
     )
 
-    from ml_switcheroo_ir.typeclasses.outcome import Ok
+    from ml_switcheroo_types.typeclasses.outcome import Ok
 
     mocker.patch(
         "ml_ecosystem_snapshots.compliance.extract_target_refs",
@@ -188,7 +188,7 @@ def test_cmd_check_no_missing_mismatched(
         tmp_path: Pytest temporary directory fixture.
         capsys: Pytest stdout/stderr capture fixture.
     """
-    from ml_switcheroo_ir.typeclasses.outcome import Ok
+    from ml_switcheroo_types.typeclasses.outcome import Ok
 
     snap_file = tmp_path / "dummy.json"
     snap_file.write_text('{"categories": {}}', encoding="utf-8")
@@ -233,7 +233,7 @@ def test_cmd_check_output_formatting(
     """
     import json
 
-    from ml_switcheroo_ir.schema.ghost import GhostParam, GhostRef, ParameterKind
+    from ml_switcheroo_types.ghost import GhostParam, GhostRef, ParameterKind
 
     from ml_ecosystem_snapshots.cli import cmd_check
 
@@ -269,7 +269,7 @@ def test_cmd_check_output_formatting(
     snap_file = Path(os.path.join(tmp_path, "snap.json"))
     snap_file.write_text(json.dumps(snapshot))
 
-    from ml_switcheroo_ir.typeclasses.outcome import Ok
+    from ml_switcheroo_types.typeclasses.outcome import Ok
 
     mocker.patch(
         "ml_ecosystem_snapshots.cli.resolver.resolve_snapshot_path",
