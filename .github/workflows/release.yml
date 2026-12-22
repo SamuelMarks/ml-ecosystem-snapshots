@@ -178,9 +178,8 @@ jobs:
         with:
           name: snapshot-${{ matrix.framework }}
           path: |
-            src/ml_ecosystem_snapshots/snapshots/*.json
-            src/ml_ecosystem_snapshots/frameworks/*_exhaustive.json
-            src/ml_ecosystem_snapshots/concept_map.json
+            src/ml_ecosystem_snapshots/snapshots/${{ matrix.framework }}_v*.json
+            src/ml_ecosystem_snapshots/frameworks/${{ matrix.framework }}_exhaustive.json
           if-no-files-found: warn
 
   build-wheel:
@@ -215,21 +214,37 @@ jobs:
         with:
           pattern: snapshot-*
           path: downloaded_snapshots
-          merge-multiple: true
+          merge-multiple: false
 
       - name: Consolidate snapshots into package
         run: |
           mkdir -p src/ml_ecosystem_snapshots/snapshots
           mkdir -p src/ml_ecosystem_snapshots/frameworks
-          if [ -d downloaded_snapshots ]; then
-            find downloaded_snapshots -type f -name "*_exhaustive.json" -exec cp -f {} src/ml_ecosystem_snapshots/frameworks/ \;
-            find downloaded_snapshots -type f -name "concept_map.json" -exec cp -f {} src/ml_ecosystem_snapshots/ \;
-            find downloaded_snapshots -type f -name "*.json" ! -name "*_exhaustive.json" ! -name "concept_map.json" -exec cp -f {} src/ml_ecosystem_snapshots/snapshots/ \;
-          fi
           PYTHONPATH=src python3 -c "
-          import os, json
+          import os, json, shutil
+          from pathlib import Path
           from ml_ecosystem_snapshots._seed_hydration import ensure_seeded_package_jsons
           print('Hydrated static seed JSONs:', ensure_seeded_package_jsons())
+
+          dl_root = Path('downloaded_snapshots')
+          snap_dst = Path('src/ml_ecosystem_snapshots/snapshots')
+          fw_dst = Path('src/ml_ecosystem_snapshots/frameworks')
+          if dl_root.is_dir():
+              for src_json in sorted(dl_root.rglob('*.json')):
+                  raw_txt = src_json.read_text(encoding='utf-8')
+                  json.loads(raw_txt)
+                  if src_json.name.endswith('_exhaustive.json'):
+                      (fw_dst / src_json.name).write_text(raw_txt, encoding='utf-8')
+                  elif src_json.name == 'concept_map.json':
+                      Path('src/ml_ecosystem_snapshots/concept_map.json').write_text(raw_txt, encoding='utf-8')
+                  else:
+                      if '_v' in src_json.name:
+                          fw_prefix = src_json.name.split('_v', 1)[0] + '_v'
+                          for old_seed in snap_dst.glob(f'{fw_prefix}*.json'):
+                              if old_seed.name != src_json.name:
+                                  old_seed.unlink()
+                      (snap_dst / src_json.name).write_text(raw_txt, encoding='utf-8')
+
           from ml_ecosystem_snapshots.mcp_server import DEFAULT_CONCEPT_MAP
           p = 'src/ml_ecosystem_snapshots/concept_map.json'
           if not os.path.exists(p):
@@ -313,7 +328,7 @@ jobs:
         run: |
           echo "=== Wheel zip contents ==="
           python3 -c "
-          import zipfile, glob, sys
+          import zipfile, glob, json, sys
           wheels = glob.glob('dist/*.whl')
           if not wheels:
               sys.exit('No wheels found in dist/')
@@ -321,6 +336,7 @@ jobs:
               jsons = [n for n in zf.namelist() if n.endswith('.json')]
               print(f'Verified wheel contains {len(jsons)} JSON files:')
               for j in sorted(jsons):
+                  json.loads(zf.read(j).decode('utf-8'))
                   print(f'  - {j}')
               if len(jsons) < 5:
                   sys.exit(f'Expected >= 5 JSON files in wheel, found {len(jsons)}')

@@ -65,7 +65,7 @@ jobs:
       run: |
         uv build --wheel
         python3 -c "
-        import zipfile, glob, sys
+        import zipfile, glob, json, sys
         wheels = sorted(glob.glob('dist/*.whl'))
         if not wheels:
             sys.exit('No wheel produced!')
@@ -75,6 +75,8 @@ jobs:
                 if n.endswith(('.db', '.sqlite', '.sqlite3', '.db-wal', '.db-journal')):
                     sys.exit(f'Database file packaged in wheel: {n}')
             jsons = [n for n in names if n.endswith('.json')]
+            for j in jsons:
+                json.loads(zf.read(j).decode('utf-8'))
             if len(jsons) < 4:
                 sys.exit(f'Expected >= 4 json snapshots in wheel, found: {len(jsons)}')
             print(f'Verified wheel {wheels[-1]}: {len(jsons)} JSON snapshots, 0 database files.')
