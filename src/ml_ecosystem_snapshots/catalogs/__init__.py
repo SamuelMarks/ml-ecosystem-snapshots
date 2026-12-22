@@ -20,6 +20,7 @@ from ml_switcheroo_types.op_schema import (
 )
 from ml_switcheroo_types.typeclasses.outcome import Err, Ok, Result
 
+from ml_ecosystem_snapshots._seed_hydration import ensure_seeded_package_jsons
 from ml_ecosystem_snapshots.errors import (
     SnapshotDomainError,
     SnapshotEnvelopeFault,
@@ -28,6 +29,7 @@ from ml_ecosystem_snapshots.errors import (
 from ml_ecosystem_snapshots.models import JsonValue, ensure_json_dict
 
 _CATALOGS_DIR: Path = Path(__file__).resolve().parent
+ensure_seeded_package_jsons()
 
 
 def _normalize_catalog_stem(dialect: str) -> str:

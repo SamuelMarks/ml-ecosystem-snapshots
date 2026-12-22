@@ -165,6 +165,7 @@ artifacts = [
     "src/ml_ecosystem_snapshots/odl/**/*.yaml",
 ]
 exclude = [
+    "*_seed_*.zip",
     "*.db",
     "*.db-*",
     "*.db-journal",

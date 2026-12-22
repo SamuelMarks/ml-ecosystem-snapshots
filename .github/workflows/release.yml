@@ -228,6 +228,8 @@ jobs:
           fi
           PYTHONPATH=src python3 -c "
           import os, json
+          from ml_ecosystem_snapshots._seed_hydration import ensure_seeded_package_jsons
+          print('Hydrated static seed JSONs:', ensure_seeded_package_jsons())
           from ml_ecosystem_snapshots.mcp_server import DEFAULT_CONCEPT_MAP
           p = 'src/ml_ecosystem_snapshots/concept_map.json'
           if not os.path.exists(p):
@@ -322,6 +324,12 @@ jobs:
                   print(f'  - {j}')
               if len(jsons) < 5:
                   sys.exit(f'Expected >= 5 JSON files in wheel, found {len(jsons)}')
+              manifest_jsons = [n for n in jsons if n.startswith('ml_ecosystem_snapshots/compiler_manifests/')]
+              catalog_jsons = [n for n in jsons if n.startswith('ml_ecosystem_snapshots/catalogs/')]
+              if len(manifest_jsons) != 16:
+                  sys.exit(f'Expected 16 compiler_manifests JSON files in wheel, found {len(manifest_jsons)}')
+              if len(catalog_jsons) != 21:
+                  sys.exit(f'Expected 21 catalogs JSON files in wheel, found {len(catalog_jsons)}')
           "
 
           echo "=== Testing offline installation and CLI ==="
@@ -329,6 +337,12 @@ jobs:
           uv pip install -p venv-offline -r requirements.txt
           uv pip install -p venv-offline --no-deps dist/*.whl
           venv-offline/bin/ml_ecosystem_snapshots list-snapshots
+          venv-offline/bin/python3 -c "
+          from ml_ecosystem_snapshots.compiler_manifests import list_available_compiler_manifests
+          from ml_ecosystem_snapshots.catalogs import list_available_op_catalogs
+          assert len(list_available_compiler_manifests()) == 16
+          assert len(list_available_op_catalogs()) == 21
+          "
 
       - name: Upload Wheel to GitHub Release
         if: env.TARGET_TAG != ''

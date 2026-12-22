@@ -9,6 +9,10 @@ from __future__ import annotations
 
 __version__ = "0.0.11"
 
+from ml_ecosystem_snapshots._seed_hydration import ensure_seeded_package_jsons
+
+ensure_seeded_package_jsons()
+
 try:
     from ml_ecosystem_snapshots.api import (
         consolidate_aliases,

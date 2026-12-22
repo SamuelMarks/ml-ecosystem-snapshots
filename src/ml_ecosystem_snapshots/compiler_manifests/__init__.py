@@ -18,6 +18,7 @@ from ml_switcheroo_types.odl_schema import (
 )
 from ml_switcheroo_types.typeclasses.outcome import Err, Ok, Result
 
+from ml_ecosystem_snapshots._seed_hydration import ensure_seeded_package_jsons
 from ml_ecosystem_snapshots.errors import (
     IdentifierValidationFault,
     SnapshotDomainError,
@@ -27,6 +28,7 @@ from ml_ecosystem_snapshots.errors import (
 from ml_ecosystem_snapshots.models import JsonValue, ensure_json_dict
 
 _MANIFESTS_DIR: Path = Path(__file__).resolve().parent
+ensure_seeded_package_jsons()
 
 
 def list_available_compiler_manifests() -> tuple[str, ...]:

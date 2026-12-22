@@ -4,12 +4,14 @@ from __future__ import annotations
 
 import json
 import types
+import zipfile
 from pathlib import Path
 
 import pytest
 from ml_switcheroo_types.typeclasses.outcome import Err, Ok, Valid
 
 from ml_ecosystem_snapshots import compiler_manifests
+from ml_ecosystem_snapshots._seed_hydration import ensure_seeded_package_jsons
 from ml_ecosystem_snapshots.api import load_framework_aliases, load_priority_scores
 from ml_ecosystem_snapshots.compiler_manifests import (
     get_compiler_manifest_path,
@@ -245,3 +247,33 @@ def test_format_boundary_dag_and_updated_snapshot_certification() -> None:
         assert isinstance(det_v, Valid)
         cert_v = prove_compliance_verified(det_v.value, det_v.value.all_refs(), min_score=100.0)
         assert isinstance(cert_v, Valid)
+
+
+def test_ensure_seeded_package_jsons_hydration_and_no_overwrite(tmp_path: Path) -> None:
+    """Verify `ensure_seeded_package_jsons` hydrates missing JSONs, skips missing zips, and preserves existing files.
+
+    Args:
+        tmp_path: Temporary directory fixture.
+    """
+    # Empty directory without seed zips -> 0 written
+    empty_root = tmp_path / "empty_pkg"
+    empty_root.mkdir()
+    assert ensure_seeded_package_jsons(empty_root) == 0
+
+    # Directory with one seed zip -> materializes missing JSON, then returns 0 on idempotent re-run
+    seeded_root = tmp_path / "seeded_pkg"
+    (seeded_root / "compiler_manifests").mkdir(parents=True)
+    seed_zip = seeded_root / "compiler_manifests" / "_seed_manifests.zip"
+    with zipfile.ZipFile(seed_zip, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+        zf.writestr("compiler_manifests/demo.json", '{"seeded": true}')
+    assert ensure_seeded_package_jsons(seeded_root) == 1
+    demo_json = seeded_root / "compiler_manifests" / "demo.json"
+    assert json.loads(demo_json.read_text(encoding="utf-8")) == {"seeded": True}
+
+    # Existing file on disk is preserved and never overwritten
+    demo_json.write_text('{"seeded": false}', encoding="utf-8")
+    assert ensure_seeded_package_jsons(seeded_root) == 0
+    assert json.loads(demo_json.read_text(encoding="utf-8")) == {"seeded": False}
+
+    # Default pkg_root (already hydrated) -> 0 newly written
+    assert ensure_seeded_package_jsons() == 0

@@ -211,6 +211,19 @@ def _read_yaml_dict(path: Path, label: str) -> Result[SnapshotDomainError, dict[
     return Ok(dict_res.value)
 
 
+@functools.lru_cache(maxsize=8)
+def _casefold_operations_index(ops_dir: Path) -> dict[str, Path]:
+    """Build a memoized lowercase-stem to `Path` index for cross-platform ODL YAML resolution.
+
+    Args:
+        ops_dir: Directory containing atomic `*.yaml` operation specifications.
+
+    Returns:
+        Mapping from lowercase operation filename stem to its exact `Path`.
+    """
+    return {p.stem.lower(): p for p in sorted(ops_dir.glob("*.yaml"))}
+
+
 @functools.lru_cache(maxsize=4096)
 def _load_cached_odl_operation(stem: str) -> Result[SnapshotDomainError, OperationDataModel]:
     """Load and validate `<stem>.yaml` from `_ODL_OPERATIONS_DIR` with memoization.
@@ -221,13 +234,14 @@ def _load_cached_odl_operation(stem: str) -> Result[SnapshotDomainError, Operati
     Returns:
         `Ok(OperationDataModel)` or `Err(SnapshotDomainError)`.
     """
-    target_path = _ODL_OPERATIONS_DIR / f"{stem}.yaml"
-    if not target_path.is_file():
+    direct = _ODL_OPERATIONS_DIR / f"{stem}.yaml"
+    target_path = direct if direct.is_file() else _casefold_operations_index(_ODL_OPERATIONS_DIR).get(stem.lower())
+    if target_path is None:
         return Err(
             SnapshotNotFoundFault(
                 target=stem,
                 version=None,
-                searched_paths=(str(target_path),),
+                searched_paths=(str(_ODL_OPERATIONS_DIR / f"{stem}.yaml"),),
             )
         )
     dict_res = _read_yaml_dict(target_path, label=f"ODL operation '{stem}.yaml'")
@@ -350,6 +364,7 @@ def write_odl_operation_yaml(
         dest_path.write_text(yaml_text, encoding="utf-8")
     except OSError as exc:
         return Err(SnapshotEnvelopeFault(reason=f"Failed to write ODL YAML '{dest_path}': {exc}"))
+    _casefold_operations_index.cache_clear()
     if operations_dir is None:
         _load_cached_odl_operation.cache_clear()
         _load_all_cached_odl_operations.cache_clear()

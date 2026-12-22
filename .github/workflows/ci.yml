@@ -88,8 +88,12 @@ jobs:
         .venv_smoke/bin/ml_ecosystem_snapshots list-snapshots
         .venv_smoke/bin/python3 -c "
         from ml_ecosystem_snapshots.mcp_server import check_sass_instruction, check_rdna_instruction, check_ptx_instruction
+        from ml_ecosystem_snapshots.compiler_manifests import list_available_compiler_manifests
+        from ml_ecosystem_snapshots.catalogs import list_available_op_catalogs
         assert check_sass_instruction('FADD').is_valid
         assert check_rdna_instruction('v_add_f32').is_valid
         assert check_ptx_instruction('add').is_valid
+        assert len(list_available_compiler_manifests()) == 16
+        assert len(list_available_op_catalogs()) == 21
         print('Offline wheel smoke test passed successfully.')
         "

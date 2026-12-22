@@ -268,7 +268,7 @@ def test_check_optax_op_mcp_and_cli(capsys: pytest.CaptureFixture[str]) -> None:
 
     res_loss = check_optax_op(
         "optax.losses.softmax_cross_entropy",
-        inputs_count=2,
+        inputs_count=4,
     )
     assert res_loss.is_valid is True
 
