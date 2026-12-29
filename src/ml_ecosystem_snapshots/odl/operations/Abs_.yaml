@@ -50,10 +50,12 @@ variants:
     api: stablehlo.abs
     args: {}
   rdna:
-    api: v_abs_f32
+    api: Macro.Abs
+    macro_template: 'v_and_b32 {dst}, 0x7fffffff, {input}'
     args: {}
   nvidia_sass:
-    api: FABS
+    api: Macro.Abs
+    macro_template: 'FADD {dst}, RZ, |{input}|'
     args: {}
 operation: Abs_
 type: function

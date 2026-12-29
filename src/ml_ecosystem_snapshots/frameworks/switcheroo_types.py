@@ -1,6 +1,6 @@
 """Tier-0 `ml-switcheroo-types` API Snapshot Extractor.
 
-Introspects all public exports of `ml_switcheroo_types` (`v0.0.2`) into canonical
+Introspects all public exports of `ml_switcheroo_types` (`v0.0.3`) into canonical
 `GhostRef` records without reflection builtins outside `introspection/runtime_boundary.py`.
 """
 

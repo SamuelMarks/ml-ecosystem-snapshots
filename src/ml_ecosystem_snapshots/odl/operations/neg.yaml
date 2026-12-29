@@ -19,10 +19,12 @@ variants:
     args:
       x: x
   rdna:
-    api: v_sub_f32
+    api: Macro.Neg
+    macro_template: 'v_xor_b32 {dst}, 0x80000000, {input}'
     args: {}
   nvidia_sass:
-    api: FNEG
+    api: Macro.Neg
+    macro_template: 'FADD {dst}, RZ, -{input}'
     args: {}
   mlx:
     api: mlx.core.negative

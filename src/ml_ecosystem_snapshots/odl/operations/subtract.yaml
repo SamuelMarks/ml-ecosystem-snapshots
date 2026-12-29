@@ -42,7 +42,8 @@ variants:
     api: v_sub_f32
     args: {}
   nvidia_sass:
-    api: FSUB
+    api: Macro.Sub
+    macro_template: 'FADD {dst}, {input}, -{other}'
     args: {}
   keras:
     api: keras.ops.subtract

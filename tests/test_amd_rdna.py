@@ -530,3 +530,109 @@ def test_tokenize_rdna_line_and_code_block() -> None:
     bad_res = check_code_block(bad_code, framework="amd_rdna")
     assert bad_res.is_valid is False
     assert bad_res.hallucinations_detected == 1
+
+
+def test_rdna_tier3_gfx11_gfx12_verifiers_and_vopd_compliance() -> None:
+    """Verify GFX11/GFX12 WMMA, split-barrier, VOPD parity/bank/literal, DPP, and memory compliance."""
+    from ml_ecosystem_snapshots.compliance import check_rdna_assembly_compliance
+    from ml_ecosystem_snapshots.mcp_server import check_code_block, check_rdna_instruction
+
+    # 1. VOP3 wrapper stripping, negative literals, and special registers
+    assert amd_rdna._strip_rdna_vop3_operand_wrappers("-1") == "-1"
+    assert amd_rdna._strip_rdna_vop3_operand_wrappers("-|v2|") == "v2"
+    assert amd_rdna._strip_rdna_vop3_operand_wrappers("|-v2|") == "v2"
+    assert amd_rdna.validate_rdna_register("") == []
+    assert amd_rdna.validate_rdna_register("-1") == []
+    assert amd_rdna.validate_rdna_register("vcc_lo") == []
+    assert amd_rdna.validate_rdna_register("-|v0|") == []
+    assert amd_rdna.validate_rdna_register("-v256") != []
+
+    # 2. GFX tag normalization and comma-separated / range resolution
+    assert amd_rdna.normalize_gfx_arch_tag(None) is None
+    assert amd_rdna.normalize_gfx_arch_tag("amdgcn-amd-amdhsa--gfx1100") == "GFX11/RDNA3"
+    assert amd_rdna.normalize_gfx_arch_tag("gfx12/rdna4") == "GFX12/RDNA4"
+    assert amd_rdna.normalize_gfx_arch_tag("CUSTOM_GFX") == "CUSTOM_GFX"
+    assert amd_rdna.resolve_gfx_architectures("gfx1100,gfx1200") == ["GFX11/RDNA3", "GFX12/RDNA4"]
+    assert len(amd_rdna.resolve_gfx_architectures("unknown_a,unknown_b")) == 5
+    assert amd_rdna.resolve_gfx_architectures("GFX10-GFX11.5") == [
+        "GFX10/RDNA1",
+        "GFX10.3/RDNA2",
+        "GFX11/RDNA3",
+        "GFX11.5",
+    ]
+    assert amd_rdna.resolve_gfx_architectures("GFX10.3+") == [
+        "GFX10.3/RDNA2",
+        "GFX11/RDNA3",
+        "GFX11.5",
+        "GFX12/RDNA4",
+    ]
+
+    # 3. VOPD GFX12 legality, X/Y slot placement, destination parity, single literal, and 4-bank conflicts
+    assert (
+        amd_rdna.validate_vopd_pairing(
+            {"mnemonic": "v_dual_fmac_f32", "dst": "v0", "src0": "s0", "src1": "v2"},
+            {"mnemonic": "v_dual_dot2acc_f32_f16", "dst": "v1", "src0": "0x3f800000", "src1": "v2"},
+            gfx_arch="GFX12/RDNA4",
+        )
+        == []
+    )
+    assert amd_rdna._check_vopd_dst_conflict("s0", "v1") == []
+    err_slot_xy = amd_rdna.validate_vopd_pairing(
+        {"mnemonic": "v_dual_dot2acc_f32_f16", "dst": "v0"},
+        {"mnemonic": "v_dual_cndmask_b32", "dst": "v1"},
+        gfx_arch="GFX11/RDNA3",
+    )
+    assert any("not a valid VOPD OpX opcode" in e for e in err_slot_xy)
+    assert any("not a valid VOPD OpY opcode" in e for e in err_slot_xy)
+
+    err_parity_lit_bank = amd_rdna.validate_vopd_pairing(
+        {"mnemonic": "v_dual_add_f32", "dst": "v0", "src0": "0x3f800000", "src1": "v2"},
+        {"mnemonic": "v_dual_mul_f32", "dst": "v4", "src0": "0x40000000", "src1": "v6"},
+        gfx_arch="GFX11/RDNA3",
+    )
+    assert any("parity conflict" in e for e in err_parity_lit_bank)
+    assert any("single-literal violation" in e for e in err_parity_lit_bank)
+    assert any("bank conflict" in e for e in err_parity_lit_bank)
+
+    # 4. DPP modifiers and GFX11/GFX12 microarchitecture gates
+    assert amd_rdna.validate_rdna_modifiers(["row_shr:1", "bound_ctrl:1"], encoding="DPP") == []
+    assert amd_rdna.validate_rdna_modifiers(["row_shr:1"], encoding="SOP1") != []
+
+    assert amd_rdna.validate_rdna_microarchitecture("v_wmma_f32_16x16x16_f16", gfx_arch="gfx1030") != []
+    assert amd_rdna.validate_rdna_microarchitecture("v_wmma_f32_16x16x16_f16", gfx_arch="gfx1100", wave_size=64) != []
+    assert amd_rdna.validate_rdna_microarchitecture("v_wmma_f32_16x16x16_f16", gfx_arch="gfx1200", wave_size=32) == []
+    assert amd_rdna.validate_rdna_microarchitecture("s_delay_alu", gfx_arch="gfx1030") != []
+    assert amd_rdna.validate_rdna_microarchitecture("s_delay_alu", gfx_arch="gfx1100") == []
+    assert amd_rdna.validate_rdna_microarchitecture("s_barrier", gfx_arch="gfx1200") != []
+    assert amd_rdna.validate_rdna_microarchitecture("s_barrier_signal", gfx_arch="gfx1100") != []
+    assert amd_rdna.validate_rdna_microarchitecture("s_barrier_signal", gfx_arch="gfx1200") == []
+
+    # 5. Lowercase gfx1200 target in check_rdna_instruction + VOPD / memory in code_block & assembly_verifier
+    wmma_ok = check_rdna_instruction(
+        "v_wmma_f32_16x16x16_f16",
+        operands=["v[0:7]", "v[8:11]", "v[12:15]", "v[0:7]"],
+        gfx_arch="gfx1200",
+        wave_size=32,
+    )
+    assert wmma_ok.is_valid is True
+
+    assert amd_rdna.split_rdna_vopd_line("// pure comment") == []
+    cb_valid = check_code_block(
+        "global_load_b32 v0, v[2:3], off\nv_dual_fmac_f32 v0, v2, v3 :: v_dual_add_f32 v1, v4, v5",
+        framework="amd_rdna",
+        gfx_arch="gfx1100",
+    )
+    assert cb_valid.is_valid is True and cb_valid.total_analyzed == 3
+
+    cb_bad_vopd = check_code_block(
+        "v_dual_fmac_f32 v0, v2, v3 :: v_abs_f32 v1, v4",
+        framework="amd_rdna",
+        gfx_arch="gfx1100",
+    )
+    assert cb_bad_vopd.is_valid is False
+
+    comp_ok = check_rdna_assembly_compliance(
+        ".amdhsa_kernel kern\nL_entry:\n@skip\nv_dual_fmac_f32 v0, v2, v3 :: v_dual_add_f32 v1, v4, v5\ns_endpgm\n",
+        gfx_arch="gfx1100",
+    )
+    assert comp_ok.is_compliant is True and comp_ok.verified_instructions == 3

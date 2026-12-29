@@ -166,6 +166,7 @@ def test_parse_nvdisasm_binary_info() -> None:
 /*0020*/  @P1 MOV R3, c[0x0][0x160] ;
 /*0030*/  LDG.E.STRONG.GPU R4, [R5] ;
 /*0040*/  ISETP.GE.AND P0, PT, R1, 0x10, PT ;
+/*0045*/  BRA `(.L_1) ;
 /*0050*/  NOP ;
 /*0055*/  @P0 ;
 /*0060*/  // Comment line
@@ -269,13 +270,23 @@ def test_resolve_instruction_architectures_and_expanded_catalog() -> None:
 
     # 1. FP4/Blackwell branch
     assert resolve_instruction_architectures("MMA_SCALE_FP4") == ["sm_100"]
+    assert resolve_instruction_architectures("UTCMMA") == ["sm_100"]
+    assert resolve_instruction_architectures("LDTM.32DP32BIT.X4") == ["sm_100"]
 
     # 2. WGMMA / TMA branch
     assert resolve_instruction_architectures("WGMMA_MMA") == ["sm_90", "sm_100"]
     assert resolve_instruction_architectures("TMA_LOAD") == ["sm_90", "sm_100"]
+    assert resolve_instruction_architectures("UTMALDG.2D") == ["sm_90", "sm_100"]
 
-    # 3. HMMA / LDGSTS / LDSM branch
+    # 3. HMMA / LDGSTS / LDSM / MBARRIER branch
     assert resolve_instruction_architectures("HMMA16816") == [
+        "sm_80",
+        "sm_86",
+        "sm_89",
+        "sm_90",
+        "sm_100",
+    ]
+    assert resolve_instruction_architectures("MBARRIER") == [
         "sm_80",
         "sm_86",
         "sm_89",
@@ -285,6 +296,14 @@ def test_resolve_instruction_architectures_and_expanded_catalog() -> None:
 
     # 4. Uniform branch
     assert resolve_instruction_architectures("UIADD3") == [
+        "sm_75",
+        "sm_80",
+        "sm_86",
+        "sm_89",
+        "sm_90",
+        "sm_100",
+    ]
+    assert resolve_instruction_architectures("S2UR") == [
         "sm_75",
         "sm_80",
         "sm_86",

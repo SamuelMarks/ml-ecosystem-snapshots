@@ -16,49 +16,49 @@ repos:
     hooks:
       - id: ruff-format
         name: Ruff Format (Auto-Fix)
-        entry: ruff format .
+        entry: bash -c 'export PATH="$PWD/.venv/bin:$PATH"; ruff format .'
         language: system
         types: [python]
         pass_filenames: false
         always_run: true
       - id: ruff-format-check
         name: Ruff Format (Check)
-        entry: ruff format --check .
+        entry: bash -c 'export PATH="$PWD/.venv/bin:$PATH"; ruff format --check .'
         language: system
         types: [python]
         pass_filenames: false
         always_run: true
       - id: ruff
         name: Ruff Lint
-        entry: ruff check --fix .
+        entry: bash -c 'export PATH="$PWD/.venv/bin:$PATH"; ruff check --fix .'
         language: system
         types: [python]
         pass_filenames: false
         always_run: true
       - id: mypy
         name: mypy
-        entry: python3 -m mypy --config-file pyproject.toml
+        entry: bash -c 'export PATH="$PWD/.venv/bin:$PATH"; python3 -m mypy --config-file pyproject.toml'
         language: system
         types: [python]
         pass_filenames: false
         always_run: true
       - id: lint-typing
         name: Lint Typing & Anti-Reflection
-        entry: python3 scripts/lint_typing.py
+        entry: bash -c 'export PATH="$PWD/.venv/bin:$PATH"; python3 scripts/lint_typing.py'
         language: system
         types: [python]
         pass_filenames: false
         always_run: true
       - id: lint-docstrings
         name: Lint Docstrings & Args/Returns/Raises
-        entry: python3 scripts/lint_docstrings.py
+        entry: bash -c 'export PATH="$PWD/.venv/bin:$PATH"; python3 scripts/lint_docstrings.py'
         language: system
         types: [python]
         pass_filenames: false
         always_run: true
       - id: interrogate
         name: Docstring Coverage (Interrogate)
-        entry: interrogate -vv -f 100 -M -i -c pyproject.toml src scripts tests
+        entry: bash -c 'export PATH="$PWD/.venv/bin:$PATH"; interrogate -vv -f 100 -M -i -c pyproject.toml src scripts tests'
         language: system
         types: [python]
         pass_filenames: false
@@ -77,20 +77,20 @@ repos:
         always_run: true
       - id: build
         name: Build
-        entry: python3 -m build
+        entry: bash -c 'export PATH="$PWD/.venv/bin:$PATH"; python3 -m build'
         language: system
         pass_filenames: false
         always_run: true
       - id: pytest
         name: Test (Pytest)
-        entry: bash -c 'ulimit -n 4096 2>/dev/null || true; python3 -m pytest -n 8 --cov=src/ml_ecosystem_snapshots --cov=scripts --cov-branch --cov-fail-under=100 && python3 scripts/check_function_coverage.py'
+        entry: bash -c 'export PATH="$PWD/.venv/bin:$PATH"; ulimit -n 4096 2>/dev/null || true; python3 -m pytest -n 8 --cov=src/ml_ecosystem_snapshots --cov=scripts --cov-branch --cov-fail-under=100 && python3 scripts/check_function_coverage.py'
         language: system
         types: [python]
         pass_filenames: false
         always_run: true
       - id: update-shields
         name: Update Shields
-        entry: python3 scripts/update_shields.py
+        entry: bash -c 'export PATH="$PWD/.venv/bin:$PATH"; python3 scripts/update_shields.py'
         language: system
         pass_filenames: false
         always_run: true

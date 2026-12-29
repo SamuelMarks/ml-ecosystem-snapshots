@@ -233,7 +233,7 @@ def _check_rdna_line(
     snap: typing.Mapping[str, JsonValue],
     gfx_arch: str | None,
 ) -> SnippetComplianceReport:
-    """Evaluate a single AMD RDNA assembly line into a `SnippetComplianceReport`.
+    """Evaluate a single AMD RDNA assembly line (including `::` VOPD pairs) into a `SnippetComplianceReport`.
 
     Args:
         line: Raw RDNA assembly line.
@@ -243,31 +243,42 @@ def _check_rdna_line(
     Returns:
         `SnippetComplianceReport` contribution for `line`.
     """
+    from ml_ecosystem_snapshots.frameworks.amd_rdna import split_rdna_vopd_line, tokenize_rdna_line
+
     cleaned = re.sub(r"//.*", "", line).strip()
-    if not cleaned or cleaned.startswith(";") or cleaned.startswith("#"):
+    if not cleaned or cleaned.startswith((";", "#", ".")) or cleaned.endswith(":"):
         return _snippet_monoid().empty()
 
-    matched = _RDNA_LINE_RE.match(cleaned)
-    if not matched:
-        return _snippet_monoid().empty()
-
-    mnemonic = matched.group(1)
-    operands_raw = matched.group(2)
-    operands = [op.strip() for op in operands_raw.split(",") if op.strip()] if operands_raw else None
-
-    res = verify_rdna_instruction(mnemonic, snap=snap, operands=operands, gfx_arch=gfx_arch)
-    if not res.is_valid:
-        return SnippetComplianceReport(
-            is_compliant=False,
-            total_instructions=1,
-            verified_instructions=0,
-            errors=res.errors,
+    reports: list[SnippetComplianceReport] = []
+    for seg in split_rdna_vopd_line(cleaned):
+        if not _RDNA_LINE_RE.match(seg):
+            continue
+        base_mnem, ops, _enc_suf, mods = tokenize_rdna_line(seg)
+        res = verify_rdna_instruction(
+            base_mnem,
+            snap=snap,
+            operands=ops if ops else None,
+            modifiers=mods if mods else None,
+            gfx_arch=gfx_arch,
         )
-    return SnippetComplianceReport(
-        is_compliant=True,
-        total_instructions=1,
-        verified_instructions=1,
-    )
+        if not res.is_valid:
+            reports.append(
+                SnippetComplianceReport(
+                    is_compliant=False,
+                    total_instructions=1,
+                    verified_instructions=0,
+                    errors=res.errors,
+                )
+            )
+        else:
+            reports.append(
+                SnippetComplianceReport(
+                    is_compliant=True,
+                    total_instructions=1,
+                    verified_instructions=1,
+                )
+            )
+    return _snippet_monoid().mconcat(reports)
 
 
 def check_rdna_assembly_compliance(assembly_text: str, gfx_arch: str | None = None) -> SnippetComplianceReport:

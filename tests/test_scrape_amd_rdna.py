@@ -513,3 +513,27 @@ def test_fetch_amdgpu_td_file_cache_and_network_edge_cases(monkeypatch: pytest.M
         lambda _url: Err(OfflineNetworkFault(url="https://x", operation="missing")),
     )
     assert scrape_amd_rdna.fetch_td_file("UncachedMissingInst.td", use_cache=True) == ""
+
+
+def test_scrape_amd_rdna_with_canonical_supplement(tmp_path: Path) -> None:
+    """Verify `build_canonical_rdna_supplement` and `include_canonical_supplement=True` merging.
+
+    Args:
+        tmp_path: Pytest temporary directory fixture.
+    """
+    supplement = scrape_amd_rdna.build_canonical_rdna_supplement()
+    mnems = {rec.mnemonic for rec in supplement}
+    assert "v_wmma_f32_16x16x16_f16" in mnems
+    assert "global_load_b32" in mnems
+    assert "v_add_f32_dpp" in mnems
+    assert "v_abs_f32" not in mnems
+
+    out_json = tmp_path / "amd_rdna_supplemented.json"
+    with mock.patch("ml_ecosystem_snapshots.tools.scrape_amd_rdna.fetch_td_file", return_value=""):
+        records = scrape_amd_rdna.scrape_amd_rdna(
+            output_path=str(out_json),
+            include_canonical_supplement=True,
+        )
+    assert len(records) == len(supplement)
+    payload = json.loads(out_json.read_text(encoding="utf-8"))
+    assert len(payload["instructions"]) == len(supplement)

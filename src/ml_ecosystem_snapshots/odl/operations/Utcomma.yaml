@@ -1,6 +1,6 @@
 operation: Utcomma
 variants:
   nvidia_sass:
-    api: UTCOMMA
+    api: UTCMMA
     args: {}
 std_args: []

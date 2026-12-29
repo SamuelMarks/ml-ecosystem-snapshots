@@ -8,7 +8,7 @@ import typing
 
 import typing_extensions
 
-from ml_ecosystem_snapshots.introspection.runtime_boundary import StaticGriffeNode
+from ml_ecosystem_snapshots.introspection.runtime_boundary import GRIFFE_ERROR_TYPE, StaticGriffeNode
 from ml_ecosystem_snapshots.network_env import is_offline_mode
 from ml_ecosystem_snapshots.utils import (
     get_framework_docstring_parser,
@@ -149,7 +149,17 @@ def load_griffe_module_safely(module_path: str, framework_name: str | None = Non
         loaded: StaticGriffeNode = _griffe_mod.load(module_path, docstring_parser=parser)
         _GRIFFE_CACHE[module_path] = loaded
         return loaded
-    except (ImportError, OSError, SyntaxError, ValueError, KeyError, RuntimeError, TypeError, AssertionError) as exc:
+    except (
+        ImportError,
+        OSError,
+        SyntaxError,
+        ValueError,
+        KeyError,
+        RuntimeError,
+        TypeError,
+        AssertionError,
+        GRIFFE_ERROR_TYPE,
+    ) as exc:
         logger.debug("Failed to statically load Griffe module '%s': %s", module_path, exc)
         return None
 
@@ -194,6 +204,7 @@ def preload_griffe_cache(frameworks: list[str] | None = None) -> None:
                 RuntimeError,
                 TypeError,
                 AssertionError,
+                GRIFFE_ERROR_TYPE,
             ) as exc:
                 logger.debug("Failed to preload Griffe cache for '%s': %s", target, exc)
 

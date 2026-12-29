@@ -6,6 +6,7 @@ import http.server
 import io
 import json
 import os
+import re
 import runpy
 import stat
 import threading
@@ -100,24 +101,52 @@ def test_parse_requirement_line_and_collect_wheel_specs(tmp_path: Path) -> None:
     assert [s.package_name for s in collected] == ["ml-switcheroo-ir", "cdd"]
 
 
+def _extract_package_names(req_path: Path) -> list[str]:
+    """Extract canonicalized PEP 503 package names from a requirements file.
+
+    Args:
+        req_path: Path to the requirements `.txt` file.
+
+    Returns:
+        Ordered list of canonicalized lowercase package names declared in `req_path`.
+    """
+    names: list[str] = []
+    for raw_line in req_path.read_text(encoding="utf-8").splitlines():
+        cleaned = raw_line.split("#", 1)[0].split(";", 1)[0].strip()
+        if cleaned:
+            head = re.split(r"[\s@<>=!~\[]", cleaned, maxsplit=1)[0]
+            names.append(re.sub(r"[-_.]+", "-", head).lower())
+    return names
+
+
 def test_repo_requirements_contain_expected_github_release_wheels() -> None:
-    """Verify repository requirement files parse cleanly and pin ml-switcheroo-types v0.0.2."""
+    """Verify repository requirement files have no duplicates and pin expected wheels."""
     root = Path(__file__).resolve().parent.parent
-    req_files = (
-        root / "requirements.txt",
+    base_req = root / "requirements.txt"
+    optional_req_files = (
         root / "requirements-gen.txt",
+        root / "requirements-frameworks.txt",
         root / "requirements-host.txt",
         root / "requirements-linux-x64.txt",
         root / "test-requirements.txt",
     )
-    for req_file in req_files:
-        single_specs = {s.package_name: s for s in collect_wheel_specs([req_file])}
-        assert "ml-switcheroo-types" in single_specs
-        assert single_specs["ml-switcheroo-types"].tag == "v0.0.2"
-    specs = collect_wheel_specs(req_files)
+
+    base_names = _extract_package_names(base_req)
+    assert len(base_names) == len(set(base_names))
+
+    for opt_file in optional_req_files:
+        opt_names = _extract_package_names(opt_file)
+        assert len(opt_names) == len(set(opt_names)), f"Duplicate entries in {opt_file.name}"
+        assert set(opt_names).isdisjoint(base_names), f"{opt_file.name} duplicates requirements.txt"
+
+    base_specs = {s.package_name: s for s in collect_wheel_specs([base_req])}
+    assert "ml-switcheroo-types" in base_specs
+    assert base_specs["ml-switcheroo-types"].tag == "v0.0.3"
+    assert "cdd" in base_specs
+
+    specs = collect_wheel_specs((base_req, *optional_req_files))
     names = {spec.package_name for spec in specs}
-    assert "ml-switcheroo-types" in names
-    assert "cdd" in names
+    assert names == {"ml-switcheroo-types", "cdd"}
 
 
 def test_extract_asset_api_url_validation_branches() -> None:

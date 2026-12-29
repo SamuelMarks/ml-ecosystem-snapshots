@@ -15,6 +15,11 @@ from ml_ecosystem_snapshots.models import (
     json_dict_or_empty,
 )
 
+_BLACKWELL_SUBSTRS: tuple[str, ...] = ("FP4", "FP6", "MXFP8", "MMA_SCALE")
+_BLACKWELL_PREFIXES: tuple[str, ...] = ("UTCMMA", "LDTM", "STTM")
+_HOPPER_PREFIXES: tuple[str, ...] = ("WGMMA", "TMA", "UTMALDG", "UTMASTG", "UTMACMDFLUSH", "WARPGROUP", "FENCE")
+_AMPERE_PREFIXES: tuple[str, ...] = ("HMMA", "IMMA", "BMMA", "DMMA", "LDGSTS", "LDSM", "MBARRIER", "R2UR")
+
 
 def resolve_instruction_architectures(mnemonic: str) -> list[str]:
     """Determine the supported SM architectures for a SASS instruction mnemonic.
@@ -26,23 +31,27 @@ def resolve_instruction_architectures(mnemonic: str) -> list[str]:
         List of discrete supported SM architectures.
     """
     m = mnemonic.upper()
-    if "FP4" in m or "FP6" in m or "MXFP8" in m or "MMA_SCALE" in m:
+    if any(tok in m for tok in _BLACKWELL_SUBSTRS) or m.startswith(_BLACKWELL_PREFIXES):
         return ["sm_100"]
-    if m.startswith("WGMMA") or m.startswith("TMA"):
+    if m.startswith(_HOPPER_PREFIXES):
         return ["sm_90", "sm_100"]
-    if any(m.startswith(p) for p in ("HMMA", "IMMA", "BMMA", "DMMA", "LDGSTS", "LDSM")):
+    if m.startswith(_AMPERE_PREFIXES):
         return ["sm_80", "sm_86", "sm_89", "sm_90", "sm_100"]
-    if m.startswith("U") and not m.startswith("UN"):
+    if (m.startswith("U") and not m.startswith("UN")) or m.startswith("S2UR"):
         return ["sm_75", "sm_80", "sm_86", "sm_89", "sm_90", "sm_100"]
     return ["sm_70", "sm_75", "sm_80", "sm_86", "sm_89", "sm_90", "sm_100"]
 
 
 _NVDISASM_OPERAND_PATTERNS: tuple[tuple[str, str], ...] = (
-    (r"^R\d+$", "R"),
-    (r"^UR\d+$", "UR"),
-    (r"^P\d+$", "P"),
+    (r"^TMEM\d+(?:\.(?:X4|X8|X16))?$", "TMEM"),
+    (r"^SR_[A-Z0-9_\.]+$", "SR"),
+    (r"^(?:R\d+|RZ)(?:\.64)?(?:\.reuse)?$", "R"),
+    (r"^(?:UR\d+|URZ)(?:\.64)?(?:\.reuse)?$", "UR"),
+    (r"^!?U?P(?:\d+|T)$", "P"),
+    (r"^B\d+$", "B"),
     (r"^c\[.*?\]\[.*?\]$", "c[bank][offset]"),
     (r"^cx\[.*?\]\[.*?\]$", "c[bank][offset]"),
+    (r"^\[TMEM\d+.*?\]$", "TMEM"),
     (r"^\[.*?\]$", "ADDR"),
     (r"^-?\d+\.\d+", "FI"),
     (r"^-?(0x[0-9a-fA-F]+|\d+)$", "I"),
@@ -58,9 +67,11 @@ _CUDA_STATIC_OPERAND_MAP: dict[str, str] = {
     "SNOWFLAKE": "R",
 }
 
+_NVDISASM_CTRL_RE: re.Pattern[str] = re.compile(r"^(?:\[[^\]]+\]|\{[^}]+\})\s*")
+
 
 def _clean_nvdisasm_line(raw_line: str) -> str:
-    """Strip comments, addresses, predicate guards, and semicolons from an nvdisasm line.
+    """Strip comments, addresses, control-code brackets, predicate guards, and semicolons from an nvdisasm line.
 
     Args:
         raw_line: Single line of disassembled text from `nvdisasm`.
@@ -72,13 +83,14 @@ def _clean_nvdisasm_line(raw_line: str) -> str:
     if not line or line.startswith("//") or line.startswith("#"):
         return ""
 
-    cleaned = re.sub(r"/\*.*?\*/", "", line).strip()
+    cleaned = re.sub(r"/\*.*?\*/", "", line).split("//", 1)[0].strip()
+    cleaned = _NVDISASM_CTRL_RE.sub("", cleaned).strip()
     if not cleaned:
         return ""
 
-    pred_match = re.match(r"^@!?P\d+\s+", cleaned)
+    pred_match = re.match(r"^@!?U?P(?:\d+|T)\s+", cleaned)
     if pred_match:
-        cleaned = cleaned[pred_match.end() :].strip()
+        cleaned = _NVDISASM_CTRL_RE.sub("", cleaned[pred_match.end() :].strip()).strip()
 
     return cleaned.rstrip(";").strip()
 
@@ -342,10 +354,320 @@ _SPECIFIC_SASS_OPS: tuple[tuple[str, list[list[str]], list[str], str], ...] = (
         "Blackwell Micro-scaled FP6 Scale generation.",
     ),
     (
+        "MMA_SCALE_FP8",
+        [["R", "R", "R"]],
+        [".SCALE"],
+        "Blackwell Micro-scaled FP8 Scale generation.",
+    ),
+    (
         "MXFP8_MMA",
         [["R", "R", "R", "R"]],
         [".MXFP8"],
         "Blackwell Micro-scaled FP8 MMA instruction.",
+    ),
+    (
+        "HMMA.16816.F32",
+        [["R", "R", "R", "R"]],
+        [".16816", ".F32", ".F16", ".BF16", ".TF32"],
+        "Canonical nvdisasm Ampere/Ada Tensor Core HMMA.16816.F32 matrix multiply-accumulate.",
+    ),
+    (
+        "HMMA.16816.F16",
+        [["R", "R", "R", "R"]],
+        [".16816", ".F16"],
+        "Canonical nvdisasm Ampere/Ada Tensor Core HMMA.16816.F16 matrix multiply-accumulate.",
+    ),
+    (
+        "HMMA.16816.F32.BF16",
+        [["R", "R", "R", "R"]],
+        [".16816", ".F32", ".BF16"],
+        "Canonical nvdisasm Ampere/Ada BF16 Tensor Core HMMA.16816.F32.BF16 matrix multiply-accumulate.",
+    ),
+    (
+        "IMMA.16832.S32",
+        [["R", "R", "R", "R"]],
+        [".16832", ".S32", ".S8", ".U8"],
+        "Canonical nvdisasm Ampere/Ada INT8 Tensor Core IMMA.16832.S32 matrix multiply-accumulate.",
+    ),
+    (
+        "WGMMA.MMA_ASYNC",
+        [["R", "DESC", "DESC", "P"], ["R", "R", "R", "R"]],
+        [".MMA_ASYNC", ".SYNC", ".ALIGN", ".M64N64K16", ".M64N128K16", ".F32", ".F16", ".BF16", ".E4M3", ".E5M2"],
+        "Canonical nvdisasm Hopper Warpgroup asynchronous MMA (WGMMA.MMA_ASYNC).",
+    ),
+    (
+        "UTMALDG",
+        [["ADDR", "DESC", "ADDR"], ["ADDR", "DESC", "ADDR", "R", "R"]],
+        [".1D", ".2D", ".3D", ".4D", ".5D", ".MULTICAST"],
+        "Hopper/Blackwell Tensor Memory Accelerator asynchronous tensor load to shared memory.",
+    ),
+    (
+        "UTMALDG.2D",
+        [["ADDR", "DESC", "ADDR", "R", "R"]],
+        [".2D", ".MULTICAST"],
+        "Canonical nvdisasm Hopper/Blackwell 2D TMA asynchronous tensor load.",
+    ),
+    (
+        "UTMASTG",
+        [["DESC", "ADDR", "R"], ["DESC", "ADDR", "R", "R"]],
+        [".1D", ".2D", ".3D", ".4D", ".5D"],
+        "Hopper/Blackwell Tensor Memory Accelerator asynchronous tensor store to global memory.",
+    ),
+    (
+        "UTMASTG.2D",
+        [["DESC", "ADDR", "R", "R"]],
+        [".2D"],
+        "Canonical nvdisasm Hopper/Blackwell 2D TMA asynchronous tensor store.",
+    ),
+    (
+        "UTMACMDFLUSH",
+        [[]],
+        [],
+        "Hopper/Blackwell Tensor Memory Accelerator command flush barrier.",
+    ),
+    (
+        "VOTE",
+        [["R", "P", "P"]],
+        [".ANY", ".ALL", ".UNI", ".BALLOT"],
+        "Warp-wide predicate ballot and vote instruction.",
+    ),
+    (
+        "POPC",
+        [["R", "R"]],
+        [],
+        "Population count 32-bit integer instruction.",
+    ),
+    (
+        "FLO",
+        [["R", "R"]],
+        [".U32", ".S32", ".SH"],
+        "Find leading one bit instruction.",
+    ),
+    (
+        "BREV",
+        [["R", "R"]],
+        [],
+        "Bit reverse 32-bit integer instruction.",
+    ),
+    (
+        "SGXT",
+        [["R", "R", "I"], ["R", "R", "R"]],
+        [".S32", ".U32"],
+        "Sign-extend bitfield width instruction.",
+    ),
+    (
+        "BMSK",
+        [["R", "R", "R"], ["R", "I", "I"]],
+        [".C", ".W"],
+        "Bitmask generation instruction.",
+    ),
+    (
+        "USHF",
+        [["UR", "UR", "UR", "UR"], ["UR", "UR", "I", "UR"]],
+        [".L", ".R", ".W", ".U32", ".S32", ".U64", ".S64", ".HI"],
+        "Uniform funnel shift instruction.",
+    ),
+    (
+        "BRX",
+        [["R", "ADDR"]],
+        [],
+        "Indirect indexed relative branch.",
+    ),
+    (
+        "CALL",
+        [["ADDR"]],
+        [".ABS", ".REL", ".NOINC"],
+        "Call device subroutine.",
+    ),
+    (
+        "UTCMMA",
+        [["TMEM", "DESC", "DESC", "UR"], ["TMEM", "DESC", "DESC", "UR", "UP"]],
+        [".16816", ".M64N128K16", ".M128N128K16", ".2SM", ".F32", ".F16", ".BF16", ".E4M3", ".FP4"],
+        "Blackwell sm_100 5th-gen Tensor Core MMA writing into Tensor Memory (TMEM).",
+    ),
+    (
+        "LDTM",
+        [["R", "TMEM"]],
+        [".16DP256BIT", ".32DP32BIT", ".X4", ".X8"],
+        "Blackwell sm_100 Load from Tensor Memory (TMEM) into GPRs.",
+    ),
+    (
+        "LDTM.32DP32BIT.X4",
+        [["R", "TMEM"]],
+        [".32DP32BIT", ".X4"],
+        "Canonical nvdisasm Blackwell 32-datapath 32-bit x4 Tensor Memory load.",
+    ),
+    (
+        "STTM",
+        [["TMEM", "R"]],
+        [".16DP256BIT", ".32DP32BIT", ".X4", ".X8"],
+        "Blackwell sm_100 Store from GPRs into Tensor Memory (TMEM).",
+    ),
+    (
+        "ULDC",
+        [["UR", "c[bank][offset]"]],
+        [".U8", ".S8", ".U16", ".S16", ".32", ".64"],
+        "Uniform load from constant bank into uniform register.",
+    ),
+    (
+        "ULDC.64",
+        [["UR", "c[bank][offset]"]],
+        [".64"],
+        "Canonical nvdisasm 64-bit uniform constant bank pointer load.",
+    ),
+    (
+        "UMOV",
+        [["UR", "UR"], ["UR", "I"]],
+        [".32", ".64"],
+        "Uniform register or immediate move.",
+    ),
+    (
+        "S2UR",
+        [["UR", "SR"]],
+        [],
+        "Special register to uniform register move.",
+    ),
+    (
+        "R2UR",
+        [["UR", "R"]],
+        [],
+        "Broadcast warp-uniform thread register to uniform register.",
+    ),
+    (
+        "IMAD.WIDE",
+        [["R", "R", "R", "R"]],
+        [".WIDE", ".U32", ".S32", ".X"],
+        "Canonical nvdisasm 32x32->64-bit integer multiply-add.",
+    ),
+    (
+        "IADD3.X",
+        [["R", "R", "R", "R", "P", "P"]],
+        [".X"],
+        "Canonical nvdisasm extended 64-bit carry-in 3-input integer addition.",
+    ),
+    (
+        "LDG.E",
+        [["R", "ADDR"]],
+        [".E", ".64", ".128", ".U8", ".S8", ".U16", ".S16", ".STRONG", ".SYS", ".GPU"],
+        "Canonical nvdisasm 64-bit extended-address global memory load.",
+    ),
+    (
+        "STG.E.SYS",
+        [["ADDR", "R"]],
+        [".E", ".SYS", ".64", ".128", ".STRONG"],
+        "Canonical nvdisasm 64-bit system-scoped global memory store.",
+    ),
+    (
+        "SHFL",
+        [["R", "P", "R", "R", "R"], ["R", "P", "R", "I", "I"]],
+        [".SYNC", ".IDX", ".BFLY", ".UP", ".DOWN"],
+        "Warp-synchronous register shuffle.",
+    ),
+    (
+        "SHFL.SYNC.BFLY",
+        [["R", "P", "R", "I", "I"], ["R", "P", "R", "R", "R"]],
+        [".SYNC", ".BFLY"],
+        "Canonical nvdisasm warp-synchronous butterfly reduction shuffle.",
+    ),
+    (
+        "LDGSTS.E.BYPASS.128",
+        [["ADDR", "ADDR"]],
+        [".E", ".BYPASS", ".128"],
+        "Canonical nvdisasm 128-bit L1-bypassing asynchronous global-to-shared copy.",
+    ),
+    (
+        "LDSM.16.M88.4",
+        [["R", "ADDR"]],
+        [".16", ".M88", ".4"],
+        "Canonical nvdisasm 4-matrix 8x8 16-bit shared-memory matrix load for Tensor Cores.",
+    ),
+    (
+        "FMNMX",
+        [["R", "R", "R", "P"]],
+        [".FTZ", ".RN", ".F32", ".F16", ".BF16"],
+        "Floating-point minimum/maximum selected by predicate (!PT = max, PT = min).",
+    ),
+    (
+        "MUFU",
+        [["R", "R"]],
+        [".COS", ".SIN", ".EX2", ".LG2", ".RCP", ".RSQ", ".RCP64H", ".RSQ64H", ".SQRT", ".TANH"],
+        "Multi-function special transcendental math unit instruction.",
+    ),
+    (
+        "LOP3",
+        [["R", "R", "R", "R", "I", "P"]],
+        [".LUT", ".P"],
+        "3-input arbitrary bitwise truth-table lookup operation.",
+    ),
+    (
+        "ISETP",
+        [["P", "P", "R", "R", "P"], ["P", "P", "R", "I", "P"]],
+        [
+            ".LT",
+            ".LE",
+            ".EQ",
+            ".NE",
+            ".GT",
+            ".GE",
+            ".LTU",
+            ".LEU",
+            ".GTU",
+            ".GEU",
+            ".AND",
+            ".OR",
+            ".XOR",
+            ".U32",
+            ".S32",
+        ],
+        "Integer compare and set predicate.",
+    ),
+    (
+        "FSETP",
+        [["P", "P", "R", "R", "P"], ["P", "P", "R", "FI", "P"]],
+        [".LT", ".LE", ".EQ", ".NE", ".GT", ".GE", ".NUM", ".NAN", ".AND", ".OR", ".XOR", ".FTZ"],
+        "Floating-point compare and set predicate.",
+    ),
+    (
+        "MBARRIER",
+        [["ADDR"], ["ADDR", "R"], ["P", "ADDR", "R"]],
+        [".INIT", ".ARRIVE", ".ARRIVE_DROP", ".TEST_WAIT", ".TRY_WAIT", ".64"],
+        "Hardware shared-memory transaction barrier operation.",
+    ),
+    (
+        "WARPGROUP",
+        [[], ["I"]],
+        [".ARRIVE", ".WAIT", ".DEPBAR", ".LE"],
+        "Hopper warpgroup MMA synchronization primitive.",
+    ),
+    (
+        "FENCE",
+        [[], ["I"]],
+        [".VIEW", ".ASYNC", ".S", ".T", ".CTA", ".GPU"],
+        "Hopper/Blackwell asynchronous proxy and Tensor Memory view fence.",
+    ),
+    (
+        "MEMBAR",
+        [[], ["I"]],
+        [".CTA", ".GPU", ".SYS", ".ALL"],
+        "Memory fence across CTA, GPU, or system scope.",
+    ),
+    (
+        "BAR",
+        [["I"], ["I", "I"]],
+        [".SYNC", ".ARRIVE", ".RED", ".DEFER_BLOCKING"],
+        "CTA threadblock barrier synchronization.",
+    ),
+    (
+        "NOP",
+        [[]],
+        [],
+        "Architectural no-operation.",
+    ),
+    (
+        "RET",
+        [[], ["R"]],
+        [".REL", ".NODEC"],
+        "Return from device subroutine.",
     ),
     (
         "LDGSTS",
@@ -374,7 +696,7 @@ _SPECIFIC_SASS_OPS: tuple[tuple[str, list[list[str]], list[str], str], ...] = (
     (
         "LDSM",
         [["R", "ADDR"]],
-        [".16", ".U16", ".T"],
+        [".16", ".M88", ".MT88", ".2", ".4", ".U16", ".T"],
         "Load matrix from shared memory to register.",
     ),
     (

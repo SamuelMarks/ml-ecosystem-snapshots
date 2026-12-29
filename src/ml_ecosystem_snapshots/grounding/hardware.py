@@ -17,7 +17,35 @@ from ml_ecosystem_snapshots.grounding.models import (
     DiagnosticSeverity,
     GroundingReport,
 )
-from ml_ecosystem_snapshots.models import JsonValue
+from ml_ecosystem_snapshots.models import ExtendedGhostRef, JsonValue
+
+
+def _resolve_sass_symbol_and_mods(
+    eng: GroundingEngine,
+    clean_mnemonic: str,
+    modifiers: list[str] | None,
+) -> tuple[str, list[str], ExtendedGhostRef | None]:
+    """Resolve an exact or dot-qualified SASS mnemonic and merge extracted dot-modifiers.
+
+    Args:
+        eng: Active `GroundingEngine` instance.
+        clean_mnemonic: Uppercase stripped mnemonic (e.g. `'LDG.E.64'` or `'FFMA'`).
+        modifiers: Caller-supplied modifier list.
+
+    Returns:
+        Tuple of `(resolved_symbol_name, merged_modifiers, matched_ghost_ref)`.
+    """
+    mods = list(modifiers or [])
+    direct = eng.get_symbol("nvidia_sass", clean_mnemonic)
+    if direct is not None or "." not in clean_mnemonic:
+        return clean_mnemonic, mods, direct
+    parts = [p for p in clean_mnemonic.split(".") if p]
+    base_name = parts[0]
+    for dot_tok in parts[1:]:
+        prefixed = f".{dot_tok}"
+        if prefixed not in mods:
+            mods.append(prefixed)
+    return base_name, mods, eng.get_symbol("nvidia_sass", base_name)
 
 
 class SassControlCodeSpec(pydantic.BaseModel):
@@ -118,7 +146,7 @@ def validate_sass_instruction(
     eng = engine or GroundingEngine()
     clean_mnemonic = mnemonic.upper().strip()
     clean_arch = architecture.lower().strip()
-    mods = modifiers or []
+    resolved_mnemonic, mods, ref = _resolve_sass_symbol_and_mods(eng, clean_mnemonic, modifiers)
 
     report = GroundingReport(
         is_grounded=True,
@@ -126,9 +154,8 @@ def validate_sass_instruction(
         symbol=clean_mnemonic,
     )
 
-    ref = eng.get_symbol("nvidia_sass", clean_mnemonic)
     if not ref:
-        suggested = eng.suggest_closest_symbol("nvidia_sass", clean_mnemonic)
+        suggested = eng.suggest_closest_symbol("nvidia_sass", resolved_mnemonic)
         report.add_diagnostic(
             field="mnemonic",
             message=f"Unrecognized SASS instruction mnemonic '{clean_mnemonic}'.",

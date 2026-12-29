@@ -160,6 +160,48 @@ def _validate_rdna_single_register(cleaned: str) -> list[str]:
     return []
 
 
+_RDNA_SPECIAL_REGISTERS: frozenset[str] = frozenset(
+    {
+        "vcc",
+        "vcc_lo",
+        "vcc_hi",
+        "exec",
+        "exec_lo",
+        "exec_hi",
+        "scc",
+        "m0",
+        "null",
+        "off",
+    }
+)
+
+_RDNA_IMM_LITERAL_RE: re.Pattern[str] = re.compile(
+    r"^[+-]?(?:0x[0-9a-fA-F]+|\d+(?:\.\d+)?(?:e[+-]?\d+)?)$",
+    re.IGNORECASE,
+)
+
+
+def _strip_rdna_vop3_operand_wrappers(cleaned: str) -> str:
+    """Strip outer VOP3 negation/absolute wrappers (`-v0`, `|v0|`, `-|v0|`) from non-literal operands.
+
+    Args:
+        cleaned: Trimmed operand token string.
+
+    Returns:
+        Unwrapped register or symbolic operand token.
+    """
+    if _RDNA_IMM_LITERAL_RE.match(cleaned):
+        return cleaned
+    inner = cleaned
+    if inner.startswith("-"):
+        inner = inner[1:].strip()
+    if len(inner) >= 2 and inner.startswith("|") and inner.endswith("|"):
+        inner = inner[1:-1].strip()
+    if inner.startswith("-"):
+        inner = inner[1:].strip()
+    return inner
+
+
 def validate_rdna_register(operand: str, gfx_arch: str | None = None) -> list[str]:
     """Validate a single AMD RDNA/CDNA register specification against alignment and bounds.
 
@@ -167,17 +209,21 @@ def validate_rdna_register(operand: str, gfx_arch: str | None = None) -> list[st
         - 64-bit register pair (v[n:n+1], s[n:n+1], a[n:n+1]) requiring even starting index
         - 128-bit register quad (v[n:n+3], a[n:n+3], s[n:n+3]) requiring modulo-4 starting index
         - CDNA matrix accumulator (a[...], AReg_32) restricted to GFX9/CDNA architectures
-        - Individual 32-bit registers (v0-v255, s0-s105, a0-a255)
+        - Individual 32-bit registers (v0-v255, s0-s105, a0-a255) and special registers
 
     Args:
-        operand: Raw operand string (e.g. 'v[0:1]', 's[1:2]', 'a[0:3]', 'v0').
+        operand: Raw operand string (e.g. 'v[0:1]', 's[1:2]', 'a[0:3]', 'v0', '-|v2|').
         gfx_arch: Target GFX architecture string (e.g. 'GFX11/RDNA3', 'GFX9/CDNA').
 
     Returns:
         List of register validation errors.
     """
     errors: list[str] = []
-    cleaned = operand.strip()
+    raw_clean = operand.strip()
+    if not raw_clean or _RDNA_IMM_LITERAL_RE.match(raw_clean) or raw_clean.lower() in _RDNA_SPECIAL_REGISTERS:
+        return errors
+
+    cleaned = _strip_rdna_vop3_operand_wrappers(raw_clean)
 
     # Memory wrapper handling: e.g. [v0, s[0:1]]
     if cleaned.startswith("[") and not cleaned.lower().startswith(("v[", "s[", "a[")) and cleaned.endswith("]"):
@@ -188,7 +234,7 @@ def validate_rdna_register(operand: str, gfx_arch: str | None = None) -> list[st
 
     # Check CDNA matrix accumulators
     is_cdna_acc = bool(re.match(r"^a(\d+|\[.*?\])$", cleaned, re.IGNORECASE) or cleaned in ("AReg_32", "a[n:n+3]"))
-    if is_cdna_acc and gfx_arch and "CDNA" not in gfx_arch and "GFX9" not in gfx_arch:
+    if is_cdna_acc and gfx_arch and "CDNA" not in gfx_arch.upper() and "GFX9" not in gfx_arch.upper():
         errors.append(f"Matrix accumulator operand '{operand}' is only supported on GFX9/CDNA, not '{gfx_arch}'.")
 
     # Check range/slice registers: v[0:1], s[0:3], a[0:3]
@@ -258,8 +304,11 @@ def validate_rdna_constant_bus(
 VOPD_VALID_OPCODES: set[str] = {
     "v_dual_fmac_f32",
     "v_dual_fma_f32",
+    "v_dual_fmaak_f32",
+    "v_dual_fmamk_f32",
     "v_dual_add_f32",
     "v_dual_sub_f32",
+    "v_dual_subrev_f32",
     "v_dual_mul_f32",
     "v_dual_cndmask_b32",
     "v_dual_mov_b32",
@@ -267,18 +316,70 @@ VOPD_VALID_OPCODES: set[str] = {
     "v_dual_dot2acc_f32_bf16",
 }
 
+VOPD_SLOT_X_ONLY_OPCODES: frozenset[str] = frozenset({"v_dual_cndmask_b32"})
+VOPD_SLOT_Y_ONLY_OPCODES: frozenset[str] = frozenset({"v_dual_dot2acc_f32_f16", "v_dual_dot2acc_f32_bf16"})
+
+
+def _check_vopd_dst_conflict(dst_x: str, dst_y: str) -> list[str]:
+    """Validate VOPD destination VGPR uniqueness and even/odd bank parity (`vdst_x % 2 != vdst_y % 2`).
+
+    Args:
+        dst_x: Normalized OpX destination register token.
+        dst_y: Normalized OpY destination register token.
+
+    Returns:
+        List of destination conflict or parity error strings.
+    """
+    if not (dst_x and dst_y):
+        return []
+    if dst_x == dst_y:
+        return [f"VOPD destination conflict: OpX and OpY cannot write to the same destination VGPR '{dst_x}'."]
+    mx = re.match(r"^v(\d+)$", dst_x)
+    my = re.match(r"^v(\d+)$", dst_y)
+    if mx and my and (int(mx.group(1)) % 2) == (int(my.group(1)) % 2):
+        return [
+            f"VOPD destination parity conflict: '{dst_x}' and '{dst_y}' share even/odd parity "
+            "(requires vdst_x % 2 != vdst_y % 2)."
+        ]
+    return []
+
+
+def _extract_vopd_half_srcs(half: typing.Mapping[str, JsonValue]) -> tuple[list[int], set[str]]:
+    """Extract VGPR source indices and 32-bit literal tokens from one VOPD half dictionary.
+
+    Args:
+        half: Dictionary describing `OpX` or `OpY` (`src0`, `src1`, `literal`).
+
+    Returns:
+        Tuple of `(vgpr_indices, literal_tokens)`.
+    """
+    vgprs: list[int] = []
+    literals: set[str] = set()
+    for key in ("src0", "src1", "src2", "literal"):
+        raw = half.get(key)
+        if raw is None:
+            continue
+        tok = str(raw).strip().lower()
+        m_vgpr = re.match(r"^v(\d+)$", tok)
+        if m_vgpr:
+            vgprs.append(int(m_vgpr.group(1)))
+        elif _RDNA_IMM_LITERAL_RE.match(tok):
+            literals.add(tok)
+    return vgprs, literals
+
 
 def validate_vopd_pairing(
     opx: typing.Mapping[str, JsonValue],
     opy: typing.Mapping[str, JsonValue],
     gfx_arch: str | None = None,
 ) -> list[str]:
-    """Validate dual-issue VOPD instruction pairing rules for RDNA3/GFX11.
+    """Validate dual-issue VOPD instruction pairing rules for RDNA3/GFX11 and RDNA4/GFX12.
 
     Rules:
-        - VOPD is only supported on GFX11/RDNA3 and GFX11.5
-        - Both OpX and OpY mnemonics must belong to legal VOPD opcodes
-        - OpX and OpY cannot write to the same destination VGPR
+        - VOPD is supported on GFX11/RDNA3, GFX11.5, and GFX12/RDNA4
+        - Both OpX and OpY mnemonics must belong to legal VOPD opcodes and legal X/Y slots
+        - OpX and OpY cannot write to the same destination VGPR or same even/odd parity
+        - At most one shared 32-bit literal constant and zero 4-bank VGPR source conflicts
 
     Args:
         opx: Dictionary describing OpX instruction (keys: mnemonic, dst, src0, src1).
@@ -290,32 +391,57 @@ def validate_vopd_pairing(
     """
     errors: list[str] = []
 
-    if gfx_arch and "GFX11" not in gfx_arch and "RDNA3" not in gfx_arch:
-        errors.append(f"VOPD dual-issue encoding is only supported on GFX11/RDNA3, got '{gfx_arch}'.")
+    if gfx_arch and not any(t in gfx_arch.upper() for t in ("GFX11", "RDNA3", "GFX12", "RDNA4")):
+        errors.append(f"VOPD dual-issue encoding is only supported on GFX11/RDNA3 and GFX12/RDNA4, got '{gfx_arch}'.")
 
     mnem_x = str(opx.get("mnemonic", "")).lower()
     mnem_y = str(opy.get("mnemonic", "")).lower()
 
-    if mnem_x not in VOPD_VALID_OPCODES:
+    if mnem_x not in VOPD_VALID_OPCODES or mnem_x in VOPD_SLOT_Y_ONLY_OPCODES:
         errors.append(f"Instruction '{mnem_x}' is not a valid VOPD OpX opcode.")
-    if mnem_y not in VOPD_VALID_OPCODES:
+    if mnem_y not in VOPD_VALID_OPCODES or mnem_y in VOPD_SLOT_X_ONLY_OPCODES:
         errors.append(f"Instruction '{mnem_y}' is not a valid VOPD OpY opcode.")
 
     dst_x = str(opx.get("dst", "")).strip().lower()
     dst_y = str(opy.get("dst", "")).strip().lower()
+    errors.extend(_check_vopd_dst_conflict(dst_x, dst_y))
 
-    if dst_x and dst_y and dst_x == dst_y:
-        errors.append(f"VOPD destination conflict: OpX and OpY cannot write to the same destination VGPR '{dst_x}'.")
+    src_x, lit_x = _extract_vopd_half_srcs(opx)
+    src_y, lit_y = _extract_vopd_half_srcs(opy)
+    if len(lit_x | lit_y) > 1:
+        errors.append(
+            f"VOPD single-literal violation: dual-issued instructions reference {len(lit_x | lit_y)} distinct literals."
+        )
+    for bank in range(4):
+        bx = {r for r in src_x if r % 4 == bank}
+        by = {r for r in src_y if r % 4 == bank}
+        if bx and by and (bx != by or len(bx) > 1):
+            errors.append(
+                f"VOPD source VGPR bank conflict on bank {bank}: OpX reads {sorted(bx)}, OpY reads {sorted(by)}."
+            )
 
     return errors
 
 
+_RDNA_DPP_MOD_PREFIXES: tuple[str, ...] = (
+    "row_shr:",
+    "row_shl:",
+    "row_ror:",
+    "row_bcast:",
+    "quad_perm:",
+    "row_mask:",
+    "bank_mask:",
+    "bound_ctrl:",
+    "fi:",
+)
+
+
 def validate_rdna_modifiers(modifiers: list[str], encoding: str | None = None) -> list[str]:
-    """Validate source and output modifier legality against the instruction encoding.
+    """Validate source, output, and DPP modifier legality against the instruction encoding.
 
     Args:
-        modifiers: List of modifier strings (e.g. ['-src', 'clamp', 'omod:2']).
-        encoding: Instruction encoding profile (e.g. 'VOP3', 'VOP1', 'SOP2').
+        modifiers: List of modifier strings (e.g. ['-src', 'clamp', 'omod:2', 'row_shr:1']).
+        encoding: Instruction encoding profile (e.g. 'VOP3', 'VOP1', 'SOP2', 'DPP').
 
     Returns:
         List of modifier validation error messages.
@@ -326,19 +452,76 @@ def validate_rdna_modifiers(modifiers: list[str], encoding: str | None = None) -
     for mod in modifiers:
         clean_mod = mod.strip().lower()
 
-        # Source modifiers: -src, |src|, clamp, op_sel, neg_lo, neg_hi
-        if clean_mod in RDNA_SOURCE_MODIFIERS:
-            if enc not in ("VOP3", "VOP3P", "VOPD"):
-                errors.append(
-                    f"Source modifier '{mod}' is only valid on VOP3/VOP3P encodings, but instruction encoding is '{encoding}'."
-                )
+        if clean_mod in RDNA_SOURCE_MODIFIERS and enc not in ("VOP3", "VOP3P", "VOPD"):
+            errors.append(
+                f"Source modifier '{mod}' is only valid on VOP3/VOP3P encodings, but instruction encoding is '{encoding}'."
+            )
 
-        # Output modifiers: omod:2, omod:4, omod:div2
-        if clean_mod in RDNA_OUTPUT_MODIFIERS:
-            if enc != "VOP3":
-                errors.append(
-                    f"Output modifier '{mod}' is only valid on VOP3 encodings, but instruction encoding is '{encoding}'."
-                )
+        if clean_mod in RDNA_OUTPUT_MODIFIERS and enc != "VOP3":
+            errors.append(
+                f"Output modifier '{mod}' is only valid on VOP3 encodings, but instruction encoding is '{encoding}'."
+            )
+
+        if clean_mod.startswith(_RDNA_DPP_MOD_PREFIXES) and enc in ("SOP1", "SOP2", "SOPK", "SOPP", "SMEM", "SM"):
+            errors.append(f"DPP cross-lane modifier '{mod}' is illegal on scalar encoding '{encoding}'.")
+
+    return errors
+
+
+_GFX12_ONLY_PREFIXES: tuple[str, ...] = (
+    "s_wait_loadcnt",
+    "s_wait_storecnt",
+    "s_wait_kmcnt",
+    "s_wait_dscnt",
+    "s_barrier_signal",
+    "s_barrier_wait",
+    "v_max_num_f32",
+    "v_min_num_f32",
+)
+
+
+def _validate_rdna_gfx11_gfx12_gates(mnemonic: str, m: str, gfx_arch: str | None, wave_size: int | None) -> list[str]:
+    """Validate GFX11+ WMMA/`s_delay_alu` and GFX12 split-barrier/waitcnt instruction gates.
+
+    Args:
+        mnemonic: Original caller mnemonic string.
+        m: Lowercase stripped mnemonic.
+        gfx_arch: Optional target GFX microarchitecture tag.
+        wave_size: Optional wavefront execution width (32 or 64).
+
+    Returns:
+        List of GFX11/GFX12 microarchitectural gate violation messages.
+    """
+    errors: list[str] = []
+    upper_arch = gfx_arch.upper() if gfx_arch else ""
+    is_pre_gfx11 = bool(
+        upper_arch
+        and (
+            "GFX9" in upper_arch
+            or "CDNA" in upper_arch
+            or "GFX10" in upper_arch
+            or "RDNA1" in upper_arch
+            or "RDNA2" in upper_arch
+        )
+    )
+    is_gfx12 = bool(upper_arch and ("GFX12" in upper_arch or "RDNA4" in upper_arch))
+
+    if m.startswith("v_wmma_"):
+        if is_pre_gfx11:
+            errors.append(
+                f"Wave32 WMMA Matrix Core instruction '{mnemonic}' requires GFX11+ (RDNA3/RDNA4), not '{gfx_arch}'."
+            )
+        if wave_size == 64:
+            errors.append(f"Wave32 WMMA Matrix Core instruction '{mnemonic}' requires Wave32 execution mode.")
+
+    if m == "s_delay_alu" and is_pre_gfx11:
+        errors.append(f"ALU forwarding hint '{mnemonic}' requires GFX11+ (RDNA3/RDNA4), not '{gfx_arch}'.")
+
+    if m == "s_barrier" and is_gfx12:
+        errors.append("Monolithic 's_barrier' is removed on GFX12/RDNA4; use 's_barrier_signal' and 's_barrier_wait'.")
+
+    if m.startswith(_GFX12_ONLY_PREFIXES) and upper_arch and not is_gfx12:
+        errors.append(f"Instruction '{mnemonic}' is strictly supported on GFX12/RDNA4, not '{gfx_arch}'.")
 
     return errors
 
@@ -351,7 +534,7 @@ def validate_rdna_microarchitecture(
     """Validate microarchitecture and wave-size execution constraints for RDNA/CDNA instructions.
 
     Args:
-        mnemonic: The instruction mnemonic (e.g. 'v_dual_fma_f32', 'v_mfma_f32_16x16x16f16').
+        mnemonic: The instruction mnemonic (e.g. 'v_dual_fma_f32', 'v_wmma_f32_16x16x16_f16').
         gfx_arch: Target GFX microarchitecture.
         wave_size: Wavefront execution size (32 or 64).
 
@@ -360,10 +543,11 @@ def validate_rdna_microarchitecture(
     """
     errors: list[str] = []
     m = mnemonic.lower().strip()
+    norm_arch = normalize_gfx_arch_tag(gfx_arch)
 
     # Guard dual-issue instructions strictly to GFX11/RDNA3 and GFX12/RDNA4
     if m.startswith("v_dual_"):
-        if gfx_arch and ("GFX9" in gfx_arch or "GFX10" in gfx_arch):
+        if norm_arch and ("GFX9" in norm_arch or "GFX10" in norm_arch):
             errors.append(
                 f"Dual-issue instruction '{mnemonic}' is strictly supported on GFX11+ (RDNA3/RDNA4), not '{gfx_arch}'."
             )
@@ -372,16 +556,17 @@ def validate_rdna_microarchitecture(
 
     # Guard matrix accumulator instructions strictly to GFX9/CDNA
     if m.startswith("v_mfma_") or m.startswith("v_smfmac_"):
-        if gfx_arch and "CDNA" not in gfx_arch and "GFX9" not in gfx_arch:
+        if norm_arch and "CDNA" not in norm_arch and "GFX9" not in norm_arch:
             errors.append(
                 f"Matrix accumulator instruction '{mnemonic}' is strictly supported on GFX9/CDNA architectures, not '{gfx_arch}'."
             )
 
     # Guard wave-size mode per architecture
-    if wave_size is not None and gfx_arch:
-        if wave_size == 32 and ("CDNA" in gfx_arch or "GFX9" in gfx_arch):
+    if wave_size is not None and norm_arch:
+        if wave_size == 32 and ("CDNA" in norm_arch or "GFX9" in norm_arch):
             errors.append(f"Architecture '{gfx_arch}' executes in Wave64 mode and does not support Wave32 execution.")
 
+    errors.extend(_validate_rdna_gfx11_gfx12_gates(mnemonic, m, norm_arch, wave_size))
     return errors
 
 
@@ -395,12 +580,56 @@ _DEFAULT_RDNA_ARCHITECTURES: list[str] = [
 
 _EXACT_GFX_ARCH_MAP: dict[str, list[str]] = {arch: [arch] for arch in ALL_GFX_ARCHITECTURES}
 
+_LLVM_GFX_TAG_ALIASES: dict[str, str] = {
+    "gfx908": "GFX9/CDNA",
+    "gfx90a": "GFX9/CDNA",
+    "gfx942": "GFX9/CDNA",
+    "gfx1010": "GFX10/RDNA1",
+    "gfx1030": "GFX10.3/RDNA2",
+    "rdna2": "GFX10.3/RDNA2",
+    "gfx1100": "GFX11/RDNA3",
+    "rdna3": "GFX11/RDNA3",
+    "gfx1150": "GFX11.5",
+    "rdna3.5": "GFX11.5",
+    "gfx1200": "GFX12/RDNA4",
+    "rdna4": "GFX12/RDNA4",
+}
+
+
+def normalize_gfx_arch_tag(gfx_arch: str | None) -> str | None:
+    """Normalize an LLVM `gfx*` target name or snapshot tag into its canonical GFX family label.
+
+    Args:
+        gfx_arch: Raw GFX architecture string (e.g. `'gfx1100'`, `'GFX12/RDNA4'`, `None`).
+
+    Returns:
+        Canonical GFX tag (e.g. `'GFX11/RDNA3'`) or stripped input when already canonical.
+    """
+    if gfx_arch is None:
+        return None
+    cleaned = gfx_arch.strip()
+    lower = cleaned.lower()
+    if "--" in lower:
+        lower = lower.rsplit("--", 1)[-1]
+    if lower in _LLVM_GFX_TAG_ALIASES:
+        return _LLVM_GFX_TAG_ALIASES[lower]
+    for exact in ALL_GFX_ARCHITECTURES:
+        if exact.lower() == lower:
+            return exact
+    return cleaned
+
+
+_RANGE_GFX_ARCH_MAP: dict[str, list[str]] = {
+    "GFX10-GFX11.5": ["GFX10/RDNA1", "GFX10.3/RDNA2", "GFX11/RDNA3", "GFX11.5"],
+    "GFX10.3+": ["GFX10.3/RDNA2", "GFX11/RDNA3", "GFX11.5", "GFX12/RDNA4"],
+}
+
 
 def resolve_gfx_architectures(arch_spec: JsonValue) -> list[str]:
     """Resolve an architecture specification into discrete targeted GFX microarchitectures.
 
     Args:
-        arch_spec: Architecture specification string (e.g. 'GFX10+', 'GFX11/RDNA3').
+        arch_spec: Architecture specification string (e.g. 'GFX10+', 'GFX11/RDNA3', 'gfx1200').
 
     Returns:
         List of targeted GFX architectures.
@@ -409,14 +638,37 @@ def resolve_gfx_architectures(arch_spec: JsonValue) -> list[str]:
         return list(_DEFAULT_RDNA_ARCHITECTURES)
 
     spec = str(arch_spec).strip()
-    if spec in _EXACT_GFX_ARCH_MAP:
-        return list(_EXACT_GFX_ARCH_MAP[spec])
+    if "," in spec:
+        parts = [normalize_gfx_arch_tag(p) for p in spec.split(",") if p.strip()]
+        resolved = [p for p in parts if p in _EXACT_GFX_ARCH_MAP]
+        if resolved:
+            return resolved
+    norm = normalize_gfx_arch_tag(spec) or spec
+    mapped = _EXACT_GFX_ARCH_MAP.get(norm) or _RANGE_GFX_ARCH_MAP.get(spec)
+    if mapped is not None:
+        return list(mapped)
     if "GFX11" in spec:
         return ["GFX11/RDNA3", "GFX11.5", "GFX12/RDNA4"]
     if "GFX12" in spec:
         return ["GFX12/RDNA4"]
 
     return list(_DEFAULT_RDNA_ARCHITECTURES)
+
+
+def split_rdna_vopd_line(line: str) -> list[str]:
+    """Strip inline comments and split a VOPD `::` dual-issue RDNA line into 1 or 2 sub-instructions.
+
+    Args:
+        line: Raw RDNA assembly line (optionally containing `::` and `//` or `;` comments).
+
+    Returns:
+        List of stripped non-empty single-instruction segments.
+    """
+    no_slash = re.sub(r"//.*", "", line)
+    no_comment = no_slash.split(";", 1)[0].strip()
+    if not no_comment:
+        return []
+    return [seg.strip() for seg in no_comment.split("::") if seg.strip()]
 
 
 def tokenize_rdna_line(
@@ -430,7 +682,8 @@ def tokenize_rdna_line(
     Returns:
         A tuple of (base_mnemonic, operands, encoding_suffix, modifiers).
     """
-    clean = line.strip().rstrip(";")
+    segments = split_rdna_vopd_line(line)
+    clean = segments[0] if segments else ""
     if not clean:
         return "", [], None, []
 
@@ -446,7 +699,6 @@ def tokenize_rdna_line(
     else:
         base_mnemonic = inst_token
 
-    # Parse operands and trailing modifiers
     raw_parts = [p.strip() for p in rest.split(",") if p.strip()]
     operands: list[str] = []
     modifiers: list[str] = []
@@ -458,8 +710,20 @@ def tokenize_rdna_line(
         "neg_lo:",
         "neg_hi:",
         "quad_perm:",
+        "row_shr:",
+        "row_shl:",
+        "row_ror:",
+        "row_bcast:",
         "row_mask:",
         "bank_mask:",
+        "bound_ctrl:",
+        "fi:",
+        "offset:",
+        "offset0:",
+        "offset1:",
+        "glc",
+        "slc",
+        "dlc",
     )
 
     for i, part in enumerate(raw_parts):

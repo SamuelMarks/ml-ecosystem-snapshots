@@ -240,9 +240,15 @@ def _check_assembly_or_ir_line(
     Returns:
         Tuple of `(analyzed_increment, optional_finding)`.
     """
-    mlir_match = re.search(r"(?:%[a-zA-Z0-9_]+\s*=\s*)?([a-zA-Z0-9_]+\.[a-zA-Z0-9_]+)", line)
-    sass_match = re.match(r"^(?:@!?U?P\d+\s+)?([A-Z0-9_\.]+)(?:\s+(.*))?;?$", line)
-    rdna_match = re.match(r"^([vsa]_[a-zA-Z0-9_\.]+)(?:\s+(.*))?$", line)
+    norm_asm_line = re.sub(r"^(?:\[[^\]]+\]|\{[^}]+\})\s*", "", re.sub(r"/\*.*?\*/", "", line).strip()).strip()
+    mlir_match = re.search(r"(?:%[a-zA-Z0-9_]+\s*=\s*)?([a-zA-Z0-9_]+\.[a-zA-Z0-9_]+)", norm_asm_line)
+    sass_match = re.match(
+        r"^(?:@!?U?P(?:\d+|T)\s+)?(?:\[[^\]]+\]\s*|\{[^}]+\}\s*)?([A-Z0-9_\.]+)(?:\s+(.*))?;?$", norm_asm_line
+    )
+    rdna_match = re.match(
+        r"^((?:[vsa]|global|flat|scratch|buffer|ds)_[a-zA-Z0-9_\.]+)(?:\s+(.*))?$",
+        norm_asm_line,
+    )
 
     if mlir_match and (framework in ("mlir", "stablehlo") or any(d in line for d in _MLIR_DIALECT_PREFIXES)):
         op_name = mlir_match.group(1)
@@ -279,21 +285,29 @@ def _check_assembly_or_ir_line(
         return 1, finding
 
     if rdna_match:
-        from ml_ecosystem_snapshots.frameworks.amd_rdna import tokenize_rdna_line
+        from ml_ecosystem_snapshots.frameworks.amd_rdna import split_rdna_vopd_line, tokenize_rdna_line
 
-        base_mnem, ops, _enc_suf, mods = tokenize_rdna_line(line)
-        rdna_res = rdna_checker(base_mnem, ops, mods, gfx_arch)
+        sub_errors: list[str] = []
+        first_target = ""
+        segments = split_rdna_vopd_line(line)
+        for seg in segments:
+            base_mnem, ops, _enc_suf, mods = tokenize_rdna_line(seg)
+            if not first_target:
+                first_target = base_mnem
+            rdna_res = rdna_checker(base_mnem, ops, mods, gfx_arch)
+            if not rdna_res.is_valid:
+                sub_errors.extend(rdna_res.errors)
         finding = (
             None
-            if rdna_res.is_valid
+            if not sub_errors
             else CodeBlockFinding(
                 line=lineno,
                 type="rdna_error",
-                target=base_mnem,
-                reason="; ".join(rdna_res.errors),
+                target=first_target,
+                reason="; ".join(sub_errors),
             )
         )
-        return 1, finding
+        return len(segments), finding
 
     return 0, None
 
@@ -348,8 +362,8 @@ def verify_code_block(
 
     if not parsed_as_python or (py_analyzed == 0 and any(p in code for p in ("%", "R", "v_", "s_"))):
         for lineno, raw_line in enumerate(code.splitlines(), start=1):
-            line = raw_line.strip()
-            if not line or line.startswith(("//", "#", ";", "/*")):
+            line = re.sub(r"/\*.*?\*/", "", raw_line).strip()
+            if not line or line.startswith(("//", "#", ";")):
                 continue
             inc, finding = _check_assembly_or_ir_line(
                 lineno=lineno,

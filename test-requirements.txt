@@ -1,9 +1,7 @@
-ml-switcheroo-types @ https://github.com/SamuelMarks/ml-switcheroo-types/releases/download/v0.0.2/ml_switcheroo_types-0.0.2-py3-none-any.whl
 pytest
 pytest-cov
 pytest-mock
 pytest-xdist
-pydantic
 scikit-learn
 build
 interrogate

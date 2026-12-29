@@ -695,6 +695,10 @@ def test_ghost_inspector_griffe_class_init(mocker: pytest_mock.MockerFixture) ->
     ref_raising = GhostInspector.inspect(raising_alias, "RaisingNode")
     assert ref_raising.name == "RaisingNode"
 
+    attr_node = griffe.Attribute("AttrNode")
+    ref_attr = GhostInspector.inspect(attr_node, "AttrNode")
+    assert ref_attr.name == "AttrNode"
+
 
 def test_extended_ghost_param_allowed_values() -> None:
     """Test ExtendedGhostParam instantiation with allowed_values."""

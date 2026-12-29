@@ -62,6 +62,51 @@ def _find_sass_instruction_record(
     return None
 
 
+def _narrow_sass_arch_by_opcode(
+    target_name: str,
+    sm_arch: str | None,
+    supported_archs: list[str],
+) -> tuple[list[str], list[str]]:
+    """Apply Hopper (`sm_90+`) and Blackwell (`sm_100+`) instruction-level SM gating.
+
+    Args:
+        target_name: Uppercase base SASS mnemonic.
+        sm_arch: Optional target SM architecture string.
+        supported_archs: Initial supported SM architecture list.
+
+    Returns:
+        Tuple of `(filtered_supported_archs, opcode_arch_errors)`.
+    """
+    errors: list[str] = []
+    if target_name.startswith(("WGMMA", "UTMALDG", "UTMASTG", "WARPGROUP", "FENCE")):
+        supported_archs = [a for a in supported_archs if a in ("sm_90", "sm_100")]
+        if sm_arch and sm_arch not in ("sm_90", "sm_100"):
+            h_prefix = (
+                "WGMMA instructions"
+                if target_name.startswith("WGMMA")
+                else f"Hopper/Blackwell instructions ('{target_name}')"
+            )
+            errors.append(
+                f"{h_prefix} are strictly supported on sm_90+ architectures, but target architecture is '{sm_arch}'."
+            )
+
+    is_blackwell_only = target_name.startswith(("UTCMMA", "LDTM", "STTM")) or any(
+        p in target_name for p in ("FP4", "FP6", "MXFP", "E2M1", "E3M2")
+    )
+    if is_blackwell_only:
+        supported_archs = [a for a in supported_archs if a in ("sm_100",)]
+        if sm_arch and sm_arch not in ("sm_100",):
+            b_prefix = (
+                f"Blackwell TMEM instructions ('{target_name}')"
+                if target_name.startswith(("UTCMMA", "LDTM", "STTM"))
+                else f"Microscopic scaling and FP4/FP6 instructions ('{target_name}')"
+            )
+            errors.append(
+                f"{b_prefix} are strictly supported on sm_100+ architectures, but target architecture is '{sm_arch}'."
+            )
+    return supported_archs, errors
+
+
 def _check_sass_architecture_constraints(
     target_name: str,
     sm_arch: str | None,
@@ -72,27 +117,14 @@ def _check_sass_architecture_constraints(
 
     Args:
         target_name: Uppercase base SASS mnemonic.
-        sm_arch: Optional target SM architecture string (e.g., 'sm_80', 'sm_90').
+        sm_arch: Optional target SM architecture string (e.g., 'sm_80', 'sm_90', 'sm_100').
         operands: Optional list of operand strings.
         supported_archs: Initial list of supported SM architectures for the instruction.
 
     Returns:
         Tuple of `(filtered_supported_archs, architecture_errors)`.
     """
-    errors: list[str] = []
-    if target_name.startswith("WGMMA"):
-        supported_archs = [a for a in supported_archs if a in ("sm_90", "sm_100")]
-        if sm_arch and sm_arch not in ("sm_90", "sm_100"):
-            errors.append(
-                f"WGMMA instructions are strictly supported on sm_90+ architectures, but target architecture is '{sm_arch}'."
-            )
-
-    if any(p in target_name for p in ("FP4", "FP6", "MXFP", "E2M1", "E3M2")):
-        supported_archs = [a for a in supported_archs if a in ("sm_100",)]
-        if sm_arch and sm_arch not in ("sm_100",):
-            errors.append(
-                f"Microscopic scaling and FP4/FP6 instructions ('{target_name}') are strictly supported on sm_100+ architectures, but target architecture is '{sm_arch}'."
-            )
+    supported_archs, errors = _narrow_sass_arch_by_opcode(target_name, sm_arch, supported_archs)
 
     if sm_arch and sm_arch not in supported_archs:
         errors.append(
@@ -365,11 +397,13 @@ def verify_rdna_instruction(
     raw_meta = inst.get("domain_metadata")
     meta = dict(raw_meta) if isinstance(raw_meta, dict) else {}
     from ml_ecosystem_snapshots.frameworks.amd_rdna import (
+        normalize_gfx_arch_tag,
         resolve_gfx_architectures,
         validate_rdna_microarchitecture,
         validate_rdna_modifiers,
     )
 
+    norm_gfx = normalize_gfx_arch_tag(gfx_arch)
     raw_arch = inst.get("architecture") or meta.get("architecture")
     raw_valid_archs = meta.get("valid_architectures")
     supported_archs: list[str] = (
@@ -380,9 +414,9 @@ def verify_rdna_instruction(
     raw_enc = inst.get("encoding") or meta.get("encoding")
     actual_encoding = str(raw_enc) if raw_enc is not None else None
 
-    errors.extend(validate_rdna_microarchitecture(target_name, gfx_arch=gfx_arch, wave_size=wave_size))
+    errors.extend(validate_rdna_microarchitecture(target_name, gfx_arch=norm_gfx, wave_size=wave_size))
 
-    if gfx_arch and gfx_arch not in supported_archs:
+    if norm_gfx and norm_gfx not in supported_archs:
         errors.append(
             f"Instruction '{target_name}' is not supported on '{gfx_arch}'. Supported: {', '.join(supported_archs)}"
         )
@@ -394,7 +428,7 @@ def verify_rdna_instruction(
         errors.extend(validate_rdna_modifiers(modifiers, encoding=actual_encoding))
 
     if operands is not None:
-        errors.extend(_check_rdna_operands_list(target_name, operands, gfx_arch, actual_encoding, inst, meta))
+        errors.extend(_check_rdna_operands_list(target_name, operands, norm_gfx, actual_encoding, inst, meta))
 
     return IsaCheckResult(
         is_valid=len(errors) == 0,

@@ -17,7 +17,7 @@ def collect_switcheroo_dialect_ops(
     catalog_stem: str,
     api_prefix: str,
     domain_name: str,
-    upstream_version: str = "0.0.11",
+    upstream_version: str = "0.0.12",
 ) -> list[GhostRef]:
     """Build `GhostOperationRef` records for a Switcheroo IR dialect catalog.
 

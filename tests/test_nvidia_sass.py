@@ -655,3 +655,81 @@ def test_tokenize_sass_line_and_code_block() -> None:
     bad_res = check_code_block(bad_code, framework="nvidia_sass")
     assert bad_res.is_valid is False
     assert bad_res.hallucinations_detected == 1
+
+
+def test_multi_sm_sass_registers_tmem_special_64bit_and_dot_mnemonics() -> None:
+    """Verify multi-SM (`sm_80..sm_100`) registers (`[R2.64]`, `TMEM`, `SR_*`), dot-mnemonics, and SM profiles."""
+    from ml_ecosystem_snapshots.grounding.hardware import validate_sass_instruction
+    from ml_ecosystem_snapshots.mcp_server import check_code_block, check_sass_instruction
+
+    # SM architecture profiles & 128-bit encoding forms re-exported from Tier-0 types
+    sm90_prof = nvidia_sass.get_sm_arch_profile("sm_90a")
+    sm100_prof = nvidia_sass.resolve_sm_arch_profile("sm_100")
+    assert sm90_prof is not None and sm90_prof.cbank0_param_base == 0x210
+    assert sm100_prof is not None and sm100_prof.cbank0_param_base == 0x380
+    assert sm100_prof.supports_utcmma_tmem is True
+    assert len(nvidia_sass.get_sass_encoding_forms("sm_100")) == 2
+
+    # 64-bit register pair suffix validation ([R2.64] vs [R3.64], UR2.64 vs UR3.64)
+    assert nvidia_sass.validate_sass_register("[R2.64+0x10]", role="src0", sm_arch="sm_80") == []
+    assert any("even register index" in e for e in nvidia_sass.validate_sass_register("[R3.64]", sm_arch="sm_80"))
+    assert any("even register index" in e for e in nvidia_sass.validate_sass_register("R256.64", sm_arch="sm_80"))
+    assert nvidia_sass.validate_sass_register("UR2.64", role="src0", sm_arch="sm_80") == []
+    ur_sm70_errs = nvidia_sass.validate_sass_register("UR3.64", role="src0", sm_arch="sm_70")
+    assert len(ur_sm70_errs) == 2
+
+    # Blackwell TMEM0..TMEM7 and hardware special registers SR_*
+    assert nvidia_sass.validate_sass_register("[TMEM0]", role="src0", sm_arch="sm_100") == []
+    assert nvidia_sass.validate_sass_register("TMEM7.X4", role="src0") == []
+    assert any("Blackwell" in e for e in nvidia_sass.validate_sass_register("TMEM0", sm_arch="sm_90"))
+    assert any("out of range" in e for e in nvidia_sass.validate_sass_register("TMEM8", sm_arch="sm_100"))
+
+    assert nvidia_sass.validate_sass_register("SR_TID.X", role="src0", sm_arch="sm_80") == []
+    assert any("read-only" in e for e in nvidia_sass.validate_sass_register("SR_TID.X", role="dst"))
+    assert any("Unrecognized" in e for e in nvidia_sass.validate_sass_register("SR_UNKNOWN_REG", role="src0"))
+
+    # Structured operands for TMEM and SR_*
+    tmem_sr_ops = nvidia_sass.build_structured_sass_operands(["R0", "[TMEM0]", "SR_TID.X"], "LDTM")
+    assert tmem_sr_ops[1]["register_classes"] == ["TMEM"]
+    assert tmem_sr_ops[2]["register_classes"] == ["SR"]
+
+    # Conflicting data-width modifiers
+    assert any("Conflicting data-width" in e for e in nvidia_sass.validate_sass_modifiers("LDG", [".64", ".128"]))
+
+    # Blackwell / Hopper opcode architecture gates in validate_sass_control_code & check_sass_instruction
+    assert nvidia_sass.validate_sass_control_code("UTCMMA", {}, sm_arch="sm_100") == []
+    assert any("Blackwell" in e for e in nvidia_sass.validate_sass_control_code("UTCMMA", {}, sm_arch="sm_90"))
+    assert any(
+        "Hopper or Blackwell" in e for e in nvidia_sass.validate_sass_control_code("UTMALDG", {}, sm_arch="sm_80")
+    )
+
+    assert check_sass_instruction("UTCMMA", sm_arch="sm_90").is_valid is False
+    assert check_sass_instruction("UTCMMA", sm_arch="sm_100").is_valid is True
+    assert check_sass_instruction("UTMALDG", sm_arch="sm_80").is_valid is False
+    assert check_sass_instruction("UTMALDG", sm_arch="sm_90").is_valid is True
+    assert check_sass_instruction("HMMA.16816.F32", operands=["R0", "R4", "R8", "R0"], sm_arch="sm_80").is_valid
+
+    # Dotted mnemonic resolution in validate_sass_instruction
+    rep_direct_dot = validate_sass_instruction("HMMA.16816.F32", "sm_80", ["R0", "R4", "R8", "R0"])
+    assert rep_direct_dot.has_errors is False
+    rep_ok = validate_sass_instruction("LDG.E.64", "sm_80", ["R0", "[R2.64]"], modifiers=[".E"])
+    assert rep_ok.has_errors is False
+    rep_bad_dot = validate_sass_instruction("UNKNOWNROOT.E.64", "sm_80", ["R0"])
+    assert rep_bad_dot.has_errors is True
+
+    # nvdisasm PC comment + control-code bracket tokenization & code_block verification
+    pred, mnem, mods, ops = nvidia_sass.tokenize_sass_line(
+        "/*0010*/ [B------:R-:W0:Y:S04] @P0 LDG.E.64 R0, [R2.64]; // global 64b load"
+    )
+    assert (pred, mnem, mods, ops) == ("@P0", "LDG", [".E", ".64"], ["R0", "[R2.64]"])
+    pred2, mnem2, mods2, ops2 = nvidia_sass.tokenize_sass_line("@!UP0 {!4} UIADD3 UR0, UR1, UR2, URZ;")
+    assert (pred2, mnem2, mods2, ops2) == ("@!UP0", "UIADD3", [], ["UR0", "UR1", "UR2", "URZ"])
+
+    nvdisasm_snippet = """
+    /*0000*/ [B------:R-:W0:Y:S06] ULDC.64 UR4, c[0x0][0x380];
+    /*0010*/ [B0-----:R-:W1:Y:S04] @P0 LDG.E R0, [R2.64];
+    /*0020*/ [B-1----:R-:W-:Y:S04] FMNMX.FTZ R4, R0, RZ, !PT;
+    """
+    nv_res = check_code_block(nvdisasm_snippet, framework="nvidia_sass", sm_arch="sm_100")
+    assert nv_res.is_valid is True
+    assert nv_res.total_analyzed == 3

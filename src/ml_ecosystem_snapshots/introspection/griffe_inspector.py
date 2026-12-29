@@ -177,6 +177,7 @@ def _populate_griffe_docstring_ir(
         NameError,
         AssertionError,
         SnapshotError,
+        GRIFFE_ERROR_TYPE,
     ):
         _LOGGER.debug("Failed to extract Griffe docstring IR", exc_info=True)
 
@@ -235,6 +236,7 @@ def _resolve_griffe_node_from_cache(
             active_griffe_cache["__loader__"] = loader_fn
         top_level = api_path.split(".")[0]
         if top_level not in active_griffe_cache:
+            active_griffe_cache[top_level] = None
             active_griffe_cache[top_level] = loader_fn(top_level, docstring_parser=resolved_parser)
 
         parts = api_path.split(".")
@@ -258,6 +260,7 @@ def _resolve_griffe_node_from_cache(
         NameError,
         AssertionError,
         SnapshotError,
+        GRIFFE_ERROR_TYPE,
     ):
         _LOGGER.debug("Failed to resolve Griffe node from cache for %s", api_path, exc_info=True)
     return None

@@ -146,12 +146,12 @@ def test_certify_new_switcheroo_snapshots() -> None:
     """Certify `switcheroo_types` and all 5 Switcheroo dialect bundled snapshots to `FullyCertifiedSnapshotPhase`."""
     snap_dir = Path(__file__).resolve().parents[1] / "src" / "ml_ecosystem_snapshots" / "snapshots"
     filenames = (
-        "switcheroo_types_v0.0.2.json",
-        "switcheroo_custom_v0.0.11.json",
-        "switcheroo_collective_v0.0.11.json",
-        "switcheroo_quantization_v0.0.11.json",
-        "switcheroo_state_v0.0.11.json",
-        "switcheroo_odl_v0.0.11.json",
+        "switcheroo_types_v0.0.3.json",
+        "switcheroo_custom_v0.0.12.json",
+        "switcheroo_collective_v0.0.12.json",
+        "switcheroo_quantization_v0.0.12.json",
+        "switcheroo_state_v0.0.12.json",
+        "switcheroo_odl_v0.0.12.json",
     )
     for fname in filenames:
         raw = json.loads((snap_dir / fname).read_text(encoding="utf-8"))

@@ -6,4 +6,9 @@ __frameworks__:
     comment_syntax: //
     register_conventions:
       general: R
+      uniform: UR
       predicate: P
+      uniform_predicate: UP
+      barrier: B
+      tensor_memory: TMEM
+      special: SR

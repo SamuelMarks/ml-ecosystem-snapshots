@@ -18,6 +18,7 @@ TD_FILES = [
     "VOP3Instructions.td",
     "VOPCInstructions.td",
     "VOP3PInstructions.td",
+    "VOP3PWMMAInstructions.td",
     "VOPDInstructions.td",
     "SOPInstructions.td",
     "SMInstructions.td",
@@ -432,12 +433,307 @@ def parse_llvm_tblgen_json(
     return instructions
 
 
+_CANONICAL_RDNA_SUPPLEMENT_SPECS: tuple[
+    tuple[str, str, str, tuple[str, ...], tuple[tuple[str, ...], ...]],
+    ...,
+] = (
+    # Wave32 WMMA Matrix Core Instructions (GFX11 / GFX11.5 / GFX12)
+    (
+        "v_wmma_f32_16x16x16_f16",
+        "GFX11+",
+        "VOP3P",
+        ("clamp", "neg_lo", "neg_hi"),
+        (("VReg_256", "VReg_256", "VReg_256", "VReg_256"), ("VReg_256", "VReg_128", "VReg_128", "VReg_256")),
+    ),
+    (
+        "v_wmma_f32_16x16x16_bf16",
+        "GFX11+",
+        "VOP3P",
+        ("clamp", "neg_lo", "neg_hi"),
+        (("VReg_256", "VReg_256", "VReg_256", "VReg_256"), ("VReg_256", "VReg_128", "VReg_128", "VReg_256")),
+    ),
+    (
+        "v_wmma_f16_16x16x16_f16",
+        "GFX11+",
+        "VOP3P",
+        ("clamp", "op_sel"),
+        (("VReg_256", "VReg_256", "VReg_256", "VReg_256"), ("VReg_128", "VReg_128", "VReg_128", "VReg_128")),
+    ),
+    (
+        "v_wmma_i32_16x16x16_iu8",
+        "GFX11+",
+        "VOP3P",
+        ("clamp", "neg_lo", "neg_hi"),
+        (("VReg_256", "VReg_64", "VReg_64", "VReg_256"), ("VReg_256", "VGPR", "VGPR", "VReg_256")),
+    ),
+    # Packed FP16 VOP3P VALU
+    (
+        "v_pk_fma_f16",
+        "GFX10+",
+        "VOP3P",
+        ("_e64", "clamp", "op_sel", "neg_lo", "neg_hi"),
+        (("VGPR", "VGPR", "VGPR", "VGPR"),),
+    ),
+    ("v_pk_mul_f16", "GFX10+", "VOP3P", ("_e64", "clamp", "op_sel", "neg_lo", "neg_hi"), (("VGPR", "VGPR", "VGPR"),)),
+    ("v_pk_add_f16", "GFX10+", "VOP3P", ("_e64", "clamp", "op_sel", "neg_lo", "neg_hi"), (("VGPR", "VGPR", "VGPR"),)),
+    ("v_dot2_f32_f16", "GFX10+", "VOP3P", ("_e64", "clamp", "neg_lo", "neg_hi"), (("VGPR", "VGPR", "VGPR", "VGPR"),)),
+    ("v_dot4_i32_i8", "GFX10+", "VOP3", ("_e64", "clamp"), (("VGPR", "VGPR", "VGPR", "VGPR"),)),
+    # Explicit Wave32 DPP Cross-Lane Reductions
+    (
+        "v_add_f32_dpp",
+        "GFX10+",
+        "DPP",
+        ("row_shr:1", "row_shr:2", "row_shr:4", "row_shr:8", "row_mask:0xf", "bank_mask:0xf", "bound_ctrl:1"),
+        (("VGPR", "VGPR", "VGPR"),),
+    ),
+    (
+        "v_max_f32_dpp",
+        "GFX10+",
+        "DPP",
+        ("row_shr:1", "row_shr:2", "row_shr:4", "row_shr:8", "row_mask:0xf", "bank_mask:0xf", "bound_ctrl:1"),
+        (("VGPR", "VGPR", "VGPR"),),
+    ),
+    (
+        "v_max_num_f32_dpp",
+        "GFX12/RDNA4",
+        "DPP",
+        ("row_shr:1", "row_shr:2", "row_shr:4", "row_shr:8", "row_mask:0xf", "bank_mask:0xf", "bound_ctrl:1"),
+        (("VGPR", "VGPR", "VGPR"),),
+    ),
+    (
+        "v_mov_b32_dpp",
+        "GFX10+",
+        "DPP",
+        ("quad_perm:", "row_shr:1", "row_mask:0xf", "bank_mask:0xf", "bound_ctrl:1"),
+        (("VGPR", "VGPR"),),
+    ),
+    # VOPD Wave32 Dual-Issue Primitives (GFX11 / GFX12)
+    ("v_dual_fmac_f32", "GFX11+", "VOPD", ("dual",), (("VGPR", "VGPR", "VGPR"),)),
+    ("v_dual_fma_f32", "GFX11+", "VOPD", ("dual",), (("VGPR", "VGPR", "VGPR"), ("VGPR", "VGPR", "VGPR", "VGPR"))),
+    ("v_dual_fmaak_f32", "GFX11+", "VOPD", ("dual",), (("VGPR", "VGPR", "VGPR"), ("VGPR", "VGPR", "VGPR", "imm32"))),
+    ("v_dual_fmamk_f32", "GFX11+", "VOPD", ("dual",), (("VGPR", "VGPR", "VGPR"), ("VGPR", "VGPR", "imm32", "VGPR"))),
+    ("v_dual_mul_f32", "GFX11+", "VOPD", ("dual",), (("VGPR", "VGPR", "VGPR"),)),
+    ("v_dual_add_f32", "GFX11+", "VOPD", ("dual",), (("VGPR", "VGPR", "VGPR"),)),
+    ("v_dual_sub_f32", "GFX11+", "VOPD", ("dual",), (("VGPR", "VGPR", "VGPR"),)),
+    ("v_dual_subrev_f32", "GFX11+", "VOPD", ("dual",), (("VGPR", "VGPR", "VGPR"),)),
+    ("v_dual_mov_b32", "GFX11+", "VOPD", ("dual",), (("VGPR", "VGPR"), ("VGPR", "imm32"))),
+    ("v_dual_cndmask_b32", "GFX11+", "VOPD", ("dual",), (("VGPR", "VGPR", "VGPR"),)),
+    (
+        "v_dual_dot2acc_f32_f16",
+        "GFX11+",
+        "VOPD",
+        ("dual",),
+        (("VGPR", "VGPR", "VGPR"), ("VGPR", "VGPR", "VGPR", "VGPR")),
+    ),
+    (
+        "v_dual_dot2acc_f32_bf16",
+        "GFX11+",
+        "VOPD",
+        ("dual",),
+        (("VGPR", "VGPR", "VGPR"), ("VGPR", "VGPR", "VGPR", "VGPR")),
+    ),
+    # GFX12 IEEE Float32 Min/Max & Integer Carry/Non-Carry ALU
+    (
+        "v_max_num_f32",
+        "GFX12/RDNA4",
+        "VOP2",
+        ("_e32", "_e64", "clamp"),
+        (("VGPR", "VGPR", "VGPR"), ("VGPR", "SGPR", "VGPR"), ("VGPR", "imm32", "VGPR")),
+    ),
+    (
+        "v_min_num_f32",
+        "GFX12/RDNA4",
+        "VOP2",
+        ("_e32", "_e64", "clamp"),
+        (("VGPR", "VGPR", "VGPR"), ("VGPR", "SGPR", "VGPR"), ("VGPR", "imm32", "VGPR")),
+    ),
+    (
+        "v_add_nc_u32",
+        "GFX10+",
+        "VOP2",
+        ("_e32", "_e64"),
+        (("VGPR", "VGPR", "VGPR"), ("VGPR", "SGPR", "VGPR"), ("VGPR", "imm32", "VGPR")),
+    ),
+    (
+        "v_sub_nc_u32",
+        "GFX10+",
+        "VOP2",
+        ("_e32", "_e64"),
+        (("VGPR", "VGPR", "VGPR"), ("VGPR", "SGPR", "VGPR"), ("VGPR", "imm32", "VGPR")),
+    ),
+    ("v_add_co_ci_u32", "GFX10+", "VOP2", ("_e32", "_e64"), (("VGPR", "VCC", "VGPR", "VGPR", "VCC"),)),
+    ("v_sub_co_ci_u32", "GFX10+", "VOP2", ("_e32", "_e64"), (("VGPR", "VCC", "VGPR", "VGPR", "VCC"),)),
+    ("v_cmp_ne_f32", "GFX10+", "VOPC", ("_e32", "_e64"), (("VCC", "VGPR", "VGPR"), ("VCC", "SGPR", "VGPR"))),
+    ("v_cmp_nq_f32", "GFX10+", "VOPC", ("_e32", "_e64"), (("VCC", "VGPR", "VGPR"), ("VCC", "SGPR", "VGPR"))),
+    ("s_add_co_i32", "GFX12/RDNA4", "SOP2", (), (("SGPR", "SGPR", "SGPR"), ("SGPR", "SGPR", "imm32"))),
+    ("s_add_co_u32", "GFX12/RDNA4", "SOP2", (), (("SGPR", "SGPR", "SGPR"), ("SGPR", "SGPR", "imm32"))),
+    # RDNA2 (_dword*) & RDNA3/RDNA4 (_b32/_b64/_b128) SMEM, GLOBAL, and DS Memory Operations
+    (
+        "s_load_dword",
+        "GFX10-GFX11.5",
+        "SMEM",
+        ("glc", "dlc"),
+        (("SGPR", "SReg_64", "imm32"), ("SGPR", "SReg_64", "SGPR")),
+    ),
+    (
+        "s_load_dwordx2",
+        "GFX10-GFX11.5",
+        "SMEM",
+        ("glc", "dlc"),
+        (("SReg_64", "SReg_64", "imm32"), ("SReg_64", "SReg_64", "SGPR")),
+    ),
+    (
+        "s_load_dwordx4",
+        "GFX10-GFX11.5",
+        "SMEM",
+        ("glc", "dlc"),
+        (("SReg_128", "SReg_64", "imm32"), ("SReg_128", "SReg_64", "SGPR")),
+    ),
+    (
+        "s_load_dwordx8",
+        "GFX10-GFX11.5",
+        "SMEM",
+        ("glc", "dlc"),
+        (("SReg_256", "SReg_64", "imm32"), ("SReg_256", "SReg_64", "SGPR")),
+    ),
+    ("s_load_b32", "GFX11+", "SMEM", ("glc", "dlc"), (("SGPR", "SReg_64", "imm32"), ("SGPR", "SReg_64", "SGPR"))),
+    ("s_load_b64", "GFX11+", "SMEM", ("glc", "dlc"), (("SReg_64", "SReg_64", "imm32"), ("SReg_64", "SReg_64", "SGPR"))),
+    (
+        "s_load_b128",
+        "GFX11+",
+        "SMEM",
+        ("glc", "dlc"),
+        (("SReg_128", "SReg_64", "imm32"), ("SReg_128", "SReg_64", "SGPR")),
+    ),
+    (
+        "s_load_b256",
+        "GFX11+",
+        "SMEM",
+        ("glc", "dlc"),
+        (("SReg_256", "SReg_64", "imm32"), ("SReg_256", "SReg_64", "SGPR")),
+    ),
+    (
+        "global_load_b32",
+        "GFX11+",
+        "GLOBAL",
+        ("glc", "slc", "dlc", "offset:"),
+        (("VGPR", "VReg_64", "off"), ("VGPR", "VGPR", "SReg_64")),
+    ),
+    (
+        "global_load_b64",
+        "GFX11+",
+        "GLOBAL",
+        ("glc", "slc", "dlc", "offset:"),
+        (("VReg_64", "VReg_64", "off"), ("VReg_64", "VGPR", "SReg_64")),
+    ),
+    (
+        "global_load_b128",
+        "GFX11+",
+        "GLOBAL",
+        ("glc", "slc", "dlc", "offset:"),
+        (("VReg_128", "VReg_64", "off"), ("VReg_128", "VGPR", "SReg_64")),
+    ),
+    (
+        "global_load_u8",
+        "GFX11+",
+        "GLOBAL",
+        ("glc", "slc", "dlc", "offset:"),
+        (("VGPR", "VReg_64", "off"), ("VGPR", "VGPR", "SReg_64")),
+    ),
+    (
+        "global_load_u16",
+        "GFX11+",
+        "GLOBAL",
+        ("glc", "slc", "dlc", "offset:"),
+        (("VGPR", "VReg_64", "off"), ("VGPR", "VGPR", "SReg_64")),
+    ),
+    (
+        "global_store_b32",
+        "GFX11+",
+        "GLOBAL",
+        ("glc", "slc", "dlc", "offset:"),
+        (("VReg_64", "VGPR", "off"), ("VGPR", "VGPR", "SReg_64")),
+    ),
+    (
+        "global_store_b64",
+        "GFX11+",
+        "GLOBAL",
+        ("glc", "slc", "dlc", "offset:"),
+        (("VReg_64", "VReg_64", "off"), ("VGPR", "VReg_64", "SReg_64")),
+    ),
+    (
+        "global_store_b128",
+        "GFX11+",
+        "GLOBAL",
+        ("glc", "slc", "dlc", "offset:"),
+        (("VReg_64", "VReg_128", "off"), ("VGPR", "VReg_128", "SReg_64")),
+    ),
+    ("ds_read_b32", "GFX10-GFX11.5", "DS", ("offset:",), (("VGPR", "VGPR"),)),
+    ("ds_read_b64", "GFX10-GFX11.5", "DS", ("offset:",), (("VReg_64", "VGPR"),)),
+    ("ds_read_b128", "GFX10-GFX11.5", "DS", ("offset:",), (("VReg_128", "VGPR"),)),
+    ("ds_write_b32", "GFX10-GFX11.5", "DS", ("offset:",), (("VGPR", "VGPR"),)),
+    ("ds_write_b64", "GFX10-GFX11.5", "DS", ("offset:",), (("VGPR", "VReg_64"),)),
+    ("ds_write_b128", "GFX10-GFX11.5", "DS", ("offset:",), (("VGPR", "VReg_128"),)),
+    ("ds_load_b32", "GFX11+", "DS", ("offset:",), (("VGPR", "VGPR"),)),
+    ("ds_load_b64", "GFX11+", "DS", ("offset:",), (("VReg_64", "VGPR"),)),
+    ("ds_load_b128", "GFX11+", "DS", ("offset:",), (("VReg_128", "VGPR"),)),
+    ("ds_store_b32", "GFX11+", "DS", ("offset:",), (("VGPR", "VGPR"),)),
+    ("ds_store_b64", "GFX11+", "DS", ("offset:",), (("VGPR", "VReg_64"),)),
+    ("ds_store_b128", "GFX11+", "DS", ("offset:",), (("VGPR", "VReg_128"),)),
+)
+
+
+def build_canonical_rdna_supplement() -> list[IsaInstructionRecordModel]:
+    """Build hardware-verified RDNA2/3/3.5/4 instruction records omitted by partial TableGen regexes.
+
+    Returns:
+        List of canonical `IsaInstructionRecordModel` descriptors for WMMA, DPP, VOPD, and memory ops.
+    """
+    return [
+        IsaInstructionRecordModel(
+            mnemonic=mnem,
+            architecture=arch,
+            description=f"AMD RDNA {mnem} instruction.",
+            encoding=enc,
+            modifiers=mods,
+            operands=tuple(list(sig) for sig in sigs),
+        )
+        for mnem, arch, enc, mods, sigs in _CANONICAL_RDNA_SUPPLEMENT_SPECS
+    ]
+
+
+def _collect_scraped_rdna_records(
+    tblgen_json_path: str | None,
+    local_dir: str | None,
+) -> list[IsaInstructionRecordModel]:
+    """Collect raw RDNA instruction records from a TableGen JSON dump or fetched `.td` files.
+
+    Args:
+        tblgen_json_path: Optional path to an `llvm-tblgen --dump-json` output file.
+        local_dir: Optional local directory containing LLVM AMDGPU TableGen files.
+
+    Returns:
+        List of parsed `IsaInstructionRecordModel` definitions.
+    """
+    if tblgen_json_path and os.path.exists(tblgen_json_path):
+        with open(tblgen_json_path, encoding="utf-8") as f:
+            tblgen_json: dict[str, JsonValue] = json.load(f)
+        return parse_llvm_tblgen_json(tblgen_json)
+    collected: list[IsaInstructionRecordModel] = []
+    for td_file in TD_FILES:
+        content = fetch_td_file(td_file, local_dir=local_dir)
+        if content:
+            collected.extend(parse_td_content(content))
+    return collected
+
+
 def scrape_amd_rdna(
     output_path: str | None = None,
     tblgen_json_path: str | None = None,
     local_dir: str | None = None,
     llvm_version: str = "23.1.8",
     rocm_version: str = "10.2.0",
+    include_canonical_supplement: bool = False,
 ) -> list[IsaInstructionRecordModel]:
     """Scrape AMD RDNA TableGen sources or parse TableGen JSON and write the exhaustive JSON dump.
 
@@ -447,6 +743,7 @@ def scrape_amd_rdna(
         local_dir: Optional local directory containing LLVM AMDGPU TableGen files.
         llvm_version: Target LLVM version string (e.g. '23.1.8').
         rocm_version: Target ROCm version string (e.g. '10.2.0').
+        include_canonical_supplement: Whether to merge `build_canonical_rdna_supplement()` records.
 
     Returns:
         Exhaustive list of AMD RDNA instructions.
@@ -487,16 +784,9 @@ def scrape_amd_rdna(
                 if sig not in inst_ops[base_name]:
                     inst_ops[base_name].append(sig)
 
-    if tblgen_json_path and os.path.exists(tblgen_json_path):
-        with open(tblgen_json_path, encoding="utf-8") as f:
-            tblgen_json: dict[str, JsonValue] = json.load(f)
-        _merge_instrs(parse_llvm_tblgen_json(tblgen_json))
-    else:
-        for td_file in TD_FILES:
-            content = fetch_td_file(td_file, local_dir=local_dir)
-            if not content:
-                continue
-            _merge_instrs(parse_td_content(content))
+    _merge_instrs(_collect_scraped_rdna_records(tblgen_json_path, local_dir))
+    if include_canonical_supplement:
+        _merge_instrs(build_canonical_rdna_supplement())
 
     exhaustive_list: list[IsaInstructionRecordModel] = []
     for mnemonic in sorted(inst_enc.keys()):

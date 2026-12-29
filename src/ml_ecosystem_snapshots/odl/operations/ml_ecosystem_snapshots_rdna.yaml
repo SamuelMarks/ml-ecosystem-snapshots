@@ -7,3 +7,9 @@ __frameworks__:
     register_conventions:
       vector: v
       scalar: s
+      accumulator: a
+      special_vcc: vcc_lo
+      special_exec: exec_lo
+      special_scc: scc
+      special_m0: m0
+      special_null: 'null'
